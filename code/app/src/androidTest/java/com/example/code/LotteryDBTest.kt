@@ -3,6 +3,7 @@
 package com.example.code
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
 import org.junit.After
@@ -26,8 +27,12 @@ class LotteryDBTest {
 
     @After
     fun cleanUp() {
-        Firebase.firestore.collection("lotteries").document(lotteryID).delete()
-        listOf(campA, campB).forEach { waitingListDB.deleteWaitingList(it) }
+        // wait for each delete, or the run can end before it reaches Firestore
+        val firestore = Firebase.firestore
+        Tasks.await(firestore.collection("lotteries").document(lotteryID).delete())
+        listOf(campA, campB).forEach {
+            Tasks.await(firestore.collection("waitingLists").document(it).delete())
+        }
     }
 
     @Test
