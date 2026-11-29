@@ -515,7 +515,15 @@ class MainActivity : ComponentActivity() {
                                             onBack = { selectedReservationId = null },
                                             onCancelReservation = {
                                                 reservationDB.cancelReservation(reservation)
-                                                // Give the cancelled days back to the campsite's availability
+
+                                                // Notify entrant of cancellation
+                                                notificationService.sendToAll(
+                                                    listOf(reservation.customerID),
+                                                    NotificationType.RESERVATION_CANCELLED,
+                                                    "Your reservation at ${campsite.name} has been cancelled."
+                                                )
+
+                                                // Give the canceled days back to the campsite's availability
                                                 if (reservation.startDate != null && reservation.endDate != null) {
                                                     availabilityDB.restoreDates(campsite, reservation.startDate, reservation.endDate)
                                                 }
@@ -605,6 +613,14 @@ class MainActivity : ComponentActivity() {
                                                     status = "ACTIVE"
                                                 )
                                             )
+
+                                            // Confirm the reservation to the entrant
+                                            notificationService.sendToAll(
+                                                listOf(currentUser.userID),
+                                                NotificationType.RESERVATION_CONFIRMED,
+                                                "Your reservation at ${campsite.name} is confirmed!"
+                                            )
+
                                             availabilityDB.viewCampsiteAvailability(campsite)
                                                 .flatMap { it.dates.orEmpty() }
                                                 .filter { isDayBetween(it.toDate(), start, end) }
