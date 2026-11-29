@@ -18,10 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.code.Campsite
 import com.example.code.Message
 import com.example.code.User
 import com.example.code.components.BackButton
@@ -33,15 +34,19 @@ fun MessagesScreen(
     receivedMessages: List<Message>,
     sentMessages: List<Message>,
     users: List<User>,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isAdmin: Boolean = false,
+    allMessages: List<Message> = emptyList(),
+    campsites: List<Campsite> = emptyList(),
+    onBack: () -> Unit
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable(isAdmin) { mutableIntStateOf(0) }
 
-    val displayedMessages = if (selectedTab == 0) {
-        receivedMessages
-    } else {
-        sentMessages
+    // Choose which messages to display based on the selected tab.
+    val displayedMessages = when {
+        isAdmin && selectedTab == 2 -> allMessages
+        selectedTab == 0 -> receivedMessages
+        else -> sentMessages
     }.sortedByDescending { it.timestamp?.toDate()?.time ?: 0L }
 
     Column(
@@ -62,23 +67,33 @@ fun MessagesScreen(
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
-                text = { Text("INBOX") }
+                text = { Text("Inbox") }
             )
             Tab(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
-                text = { Text("SENT") }
+                text = { Text("Sent") }
             )
+            if (isAdmin) {
+                Tab(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    text = { Text("All") }
+                )
+            }
         }
 
         Spacer(Modifier.height(12.dp))
 
         if (displayedMessages.isEmpty()) {
             Text(
-                text = if (selectedTab == 0) {
-                    "You have no received messages."
-                } else {
-                    "You have not sent any messages."
+                text = when {
+                    isAdmin && selectedTab == 2 ->
+                        "There are no messages."
+                    selectedTab == 0 ->
+                        "You have no received messages."
+                    else ->
+                        "You have not sent any messages."
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.outline
@@ -91,21 +106,17 @@ fun MessagesScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 displayedMessages.forEach { message ->
-                    val otherUserID = if (selectedTab == 0) {
-                        message.senderID
-                    } else {
-                        message.receiverID
-                    }
+                    val sender = users.find { it.userID == message.senderID }
+                    val receiver = users.find { it.userID == message.receiverID }
+                    val senderName = sender?.name?.ifBlank { null } ?: "User #${message.senderID}"
+                    val receiverName =
+                        receiver?.name?.ifBlank { null } ?: "User #${message.receiverID}"
 
-                    val otherUser = users.find { it.userID == otherUserID }
-                    val otherName = otherUser?.name?.ifBlank { null }
-                        ?: "User #$otherUserID"
+                    // Find campsite associated with the message
+                    val campsite = campsites.find { it.id == message.campsiteID }
 
                     val date = message.timestamp?.toDate()?.let {
-                        SimpleDateFormat(
-                            "MMM dd, yyyy h:mm a",
-                            Locale.getDefault()
-                        ).format(it)
+                        SimpleDateFormat("MMM dd, yyyy h:mm a", Locale.getDefault()).format(it)
                     } ?: "Date unavailable"
 
                     Card(
@@ -118,20 +129,39 @@ fun MessagesScreen(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = if (selectedTab == 0) {
-                                    "From: $otherName"
+                            // Admin All tab: show both sender and receiver.
+                            if (isAdmin && selectedTab == 2) {
+                                Text(
+                                    text = "From: $senderName",
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    text = "To: $receiverName",
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                if (message.campsiteID.isNotBlank()) {
+                                    Text(
+                                        text = "Campsite: ${campsite?.name ?: message.campsiteID}",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            } else {
+                                // Preserve existing Inbox and Sent behaviour.
+                                val otherName = if (selectedTab == 0) {
+                                    senderName
                                 } else {
-                                    "To: $otherName"
-                                },
-                                style = MaterialTheme.typography.titleSmall
-                            )
-
-                            Text(
-                                text = message.content,
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-
+                                    receiverName
+                                }
+                                Text(
+                                    text = if (selectedTab == 0) {
+                                        "From: $otherName"
+                                    } else {
+                                        "To: $otherName"
+                                    },
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                            }
+                            Text(text = message.content, style = MaterialTheme.typography.bodyLarge)
                             Text(
                                 text = date,
                                 style = MaterialTheme.typography.bodySmall,
