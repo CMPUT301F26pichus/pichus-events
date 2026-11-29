@@ -19,6 +19,7 @@ import com.google.firebase.Timestamp
  * @property status OPEN until the draw runs, then COMPLETE
  * @property winnerIDs entrants picked by the draw, empty until then
  * @property waitingList entrants who joined this lottery
+ * @property declinedIDs winners who declined their win (US 01.04.03)
  */
 class Lottery(
     var lotteryID: String = "",
@@ -31,7 +32,8 @@ class Lottery(
     var numWinners: Int = 1,
     var status: LotteryStatus = LotteryStatus.OPEN,
     var winnerIDs: List<Int> = listOf(),
-    var waitingList: WaitingList = WaitingList()
+    var waitingList: WaitingList = WaitingList(),
+    var declinedIDs: List<Int> = listOf()
 ) {
     /**
      * Checks if entrants can join right now.

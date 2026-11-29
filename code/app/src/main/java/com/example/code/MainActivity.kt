@@ -45,6 +45,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
+import com.example.code.screens.WinningLotteryScreen
 
 
 /**
@@ -74,6 +75,9 @@ class MainActivity : ComponentActivity() {
                 }
                 //Track reservations
                 var selectedReservationId by remember { mutableStateOf<String?>(null) }
+
+                // Which won lottery the entrant is picking dates for, null means not picking (US 01.04.01)
+                var selectedWonLotteryID by remember { mutableStateOf<String?>(null) }
 
                 // Remember which bottom navigation tab is selected
                 var selectedTab by rememberSaveable { mutableStateOf(AppTab.SEARCH) }
@@ -131,8 +135,12 @@ class MainActivity : ComponentActivity() {
                             isUpdatingCampsite ||
                             isCreatingWaitlist ||
                             (selectedTab == AppTab.SEARCH && isAdminViewingMyCampsites)
+                            || selectedWonLotteryID != null
                 ) {
                     when {
+                        selectedWonLotteryID != null -> {
+                            selectedWonLotteryID = null
+                        }
                         adminPage != null -> {
                             adminPage = when (adminPage) {
                                 AdminPage.MENU -> null
@@ -164,6 +172,7 @@ class MainActivity : ComponentActivity() {
                                     isCreatingWaitlist = false
                                     selectedCampsite = null
                                     isAdminViewingMyCampsites = false
+                                    selectedWonLotteryID = null
                                 }
                             )
                         }
@@ -438,6 +447,10 @@ class MainActivity : ComponentActivity() {
                                             onBack = { selectedReservationId = null },
                                             onCancelReservation = {
                                                 reservationDB.cancelReservation(reservation)
+                                                // Give the cancelled days back to the campsite's availability
+                                                if (reservation.startDate != null && reservation.endDate != null) {
+                                                    availabilityDB.restoreDates(campsite, reservation.startDate, reservation.endDate)
+                                                }
                                                 selectedReservationId = null
                                             },
                                             onRate = { selectedRating ->
@@ -502,11 +515,61 @@ class MainActivity : ComponentActivity() {
                             }
 
                             AppTab.NOTIFICATIONS -> {
-                                // US 01.03.01, US 01.03.02: shows lottery results and other notifications
-                                NotificationsScreen(
-                                    notifications = notificationDB.getNotificationsFor(currentUser.userID),
-                                    modifier = Modifier.padding(innerPadding)
-                                )
+                                // US 01.04.01, US 01.04.02: wins the entrant still needs to reserve or decline
+                                val unclaimedWins = lotteryDB.viewUnclaimedWins(currentUser.userID, reservationDB.reservations)
+                                val wonLottery = unclaimedWins.find { it.lotteryID == selectedWonLotteryID }
+
+                                if (wonLottery != null) {
+                                    WinningLotteryScreen(
+                                        lottery = wonLottery,
+                                        campsites = campsiteDB.campsites.filter { it.id in wonLottery.campsiteIDs },
+                                        availabilities = availabilityDB.availabilities,
+                                        reservations = reservationDB.reservations,
+                                        onConfirm = { campsite, start, end, guests ->
+                                            reservationDB.addReservation(
+                                                Reservation(
+                                                    customerID = currentUser.userID,
+                                                    ownerID = campsite.ownerID,
+                                                    campsiteID = campsite.id,
+                                                    startDate = Timestamp(start),
+                                                    endDate = Timestamp(end),
+                                                    guestCount = guests,
+                                                    status = "ACTIVE"
+                                                )
+                                            )
+                                            availabilityDB.viewCampsiteAvailability(campsite)
+                                                .flatMap { it.dates.orEmpty() }
+                                                .filter { isDayBetween(it.toDate(), start, end) }
+                                                .forEach { availabilityDB.removeDate(campsite, it) }
+                                            selectedWonLotteryID = null
+                                            selectedTab = AppTab.RESERVATIONS // Show the new reservation
+                                        },
+                                        onDecline = {
+                                            lotteryDB.declineWin(wonLottery, currentUser.userID) // US 01.04.03
+                                            selectedWonLotteryID = null
+                                        },
+                                        onBack = { selectedWonLotteryID = null },
+                                        modifier = Modifier.padding(innerPadding)
+                                    )
+                                } else {
+                                    // US 01.03.01, US 01.03.02: shows lottery results and other notifications
+                                    NotificationsScreen(
+                                        notifications = notificationDB.getNotificationsFor(currentUser.userID),
+                                        onNotificationClick = { notification ->
+                                            if (notification.type == NotificationType.LOTTERY_WON) {
+                                                // Notifications don't store which lottery they're about,
+                                                // so open the first win that hasn't been reserved or declined yet
+                                                val win = unclaimedWins.firstOrNull()
+                                                if (win != null) {
+                                                    selectedWonLotteryID = win.lotteryID
+                                                } else {
+                                                    Toast.makeText(this@MainActivity, "You have already reserved or declined this win", Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.padding(innerPadding)
+                                    )
+                                }
                             }
 
                             AppTab.PROFILE -> {
