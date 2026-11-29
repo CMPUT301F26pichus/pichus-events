@@ -51,7 +51,7 @@ fun BrowseProfilesScreen(
                 user.name.contains(searchText, ignoreCase = true) ||
                 user.email.contains(searchText, ignoreCase = true) ||
                 user.role.contains(searchText, ignoreCase = true) ||
-                user.phoneNum.toString().contains(searchText)
+                user.userID.toString().contains(searchText)
     }
 
     var userToDelete by remember { mutableStateOf<User?>(null) }
