@@ -73,6 +73,23 @@ class WaitingListDBTest {
     }
 
     @Test
+    fun saveSettingsKeepsEntrants() {
+        addList(first, entrant, other)
+        waitingListDB.saveSettings(first, 5, null)
+        waitUntil { local(first)?.capacity == 5 }
+        assertEquals(5, local(first)!!.capacity)
+        assertEquals(listOf(entrant, other), local(first)!!.entrantIDs)
+    }
+
+    @Test
+    fun saveSettingsCreatesMissingList() {
+        waitingListDB.saveSettings(third, 5, null)
+        waitUntil { local(third) != null }
+        assertEquals(5, local(third)!!.capacity)
+        assertTrue(local(third)!!.entrantIDs.isEmpty())
+    }
+
+    @Test
     fun getEntrantsForPoolsListsWithoutDuplicates() {
         addList(first, entrant, other)
         addList(second, other)

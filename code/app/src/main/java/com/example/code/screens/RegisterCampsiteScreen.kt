@@ -1,5 +1,8 @@
 package com.example.code.screens
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,19 +57,20 @@ import com.example.code.components.ImageUtils
 import com.example.code.ui.theme.DarkBrown
 import com.example.code.ui.theme.DeepSage
 import com.example.code.ui.theme.PichusTheme
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.GeoPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/**
- * Owner register campsite screen. Owners can register new campsites (US 02.01.01),
- * generate a unique QR code (US 02.02.01), and provide map location geolocation (US 02.01.02).
- */
 @Composable
 fun RegisterCampsiteScreen(
     currentUserId: Int,
@@ -82,6 +86,12 @@ fun RegisterCampsiteScreen(
     var tags by rememberSaveable { mutableStateOf("") }
     var latText by rememberSaveable { mutableStateOf("") }
     var lonText by rememberSaveable { mutableStateOf("") }
+    var bookingStartMillis by rememberSaveable { mutableStateOf(System.currentTimeMillis()) }
+    var bookingEndMillis by rememberSaveable { mutableStateOf(System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000) }
+
+    val bookingStartDate = Date(bookingStartMillis)
+    val bookingEndDate = Date(bookingEndMillis)
+
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -103,7 +113,6 @@ fun RegisterCampsiteScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Back Button
         BackButton(
             onBack = onBack,
             modifier = Modifier.align(Alignment.Start)
@@ -115,28 +124,24 @@ fun RegisterCampsiteScreen(
             modifier = Modifier.padding(bottom = 8.dp)
         )
 
-        // 1. CAMPSITE NAME
         CampsitePillTextField(
             value = name,
             onValueChange = { name = it },
             placeholderText = "CAMPSITE NAME"
         )
 
-        // 2. Location
         CampsitePillTextField(
             value = location,
             onValueChange = { location = it },
             placeholderText = "Location"
         )
 
-        // 3. Description
         CampsitePillTextField(
             value = description,
             onValueChange = { description = it },
             placeholderText = "Description"
         )
 
-        // 4. Max Occupancy: #
         CampsitePillTextField(
             value = occupancyText,
             onValueChange = { occupancyText = it.filter { char -> char.isDigit() } },
@@ -144,14 +149,12 @@ fun RegisterCampsiteScreen(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
         )
 
-        // 5. Tags
         CampsitePillTextField(
             value = tags,
             onValueChange = { tags = it },
             placeholderText = "Tags"
         )
 
-        // Map Location / Geolocation (US 02.01.02)
         Text(
             text = "MAP LOCATION (GEOLOCATION)",
             style = MaterialTheme.typography.titleSmall,
@@ -172,7 +175,56 @@ fun RegisterCampsiteScreen(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
         )
 
-        // Generate QR Code Section (US 02.02.01)
+        // Booking Period Start Date & Time
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "Booking Start Date & Time:",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Button(
+                onClick = {
+                    showRegDateTimePicker(context, bookingStartDate) { bookingStartMillis = it.time }
+                },
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault()).format(bookingStartDate),
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        // Booking Period End Date & Time
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "Booking End Date & Time:",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Button(
+                onClick = {
+                    showRegDateTimePicker(context, bookingEndDate) { bookingEndMillis = it.time }
+                },
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault()).format(bookingEndDate),
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
         Text(
             text = "GENERATE QR CODE",
             style = MaterialTheme.typography.titleSmall,
@@ -213,7 +265,6 @@ fun RegisterCampsiteScreen(
             )
         }
 
-        // Optional campsite image
         Text(
             text = "CAMPSITE IMAGE (OPTIONAL)",
             style = MaterialTheme.typography.titleSmall,
@@ -264,7 +315,6 @@ fun RegisterCampsiteScreen(
             Text(text = errorMessage!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
 
-        // Register Button (Dark Brown pill button)
         Button(
             onClick = {
                 if (name.isBlank() || location.isBlank()) {
@@ -275,6 +325,11 @@ fun RegisterCampsiteScreen(
                 val occupancy = occupancyText.toIntOrNull()
                 if (occupancy == null || occupancy <= 0) {
                     errorMessage = "Please enter a valid maximum occupancy."
+                    return@Button
+                }
+
+                if (bookingEndMillis <= bookingStartMillis) {
+                    errorMessage = "Booking end time must be after booking start time."
                     return@Button
                 }
 
@@ -292,7 +347,9 @@ fun RegisterCampsiteScreen(
                     policy = "",
                     ownerID = currentUserId,
                     tags = tags.trim(),
-                    location = geoPoint
+                    location = geoPoint,
+                    bookingStart = Timestamp(bookingStartDate),
+                    bookingEnd = Timestamp(bookingEndDate)
                 )
 
                 if (selectedImageUris.isEmpty()) {
@@ -345,6 +402,32 @@ fun RegisterCampsiteScreen(
             )
         }
     }
+}
+
+private fun showRegDateTimePicker(context: Context, initialDate: Date, onSelected: (Date) -> Unit) {
+    val calendar = Calendar.getInstance().apply { time = initialDate }
+    DatePickerDialog(
+        context,
+        { _, year, month, dayOfMonth ->
+            calendar.set(year, month, dayOfMonth)
+            TimePickerDialog(
+                context,
+                { _, hourOfDay, minute ->
+                    calendar.set(Calendar.HOUR_OF_DAY, hourOfDay)
+                    calendar.set(Calendar.MINUTE, minute)
+                    calendar.set(Calendar.SECOND, 0)
+                    calendar.set(Calendar.MILLISECOND, 0)
+                    onSelected(calendar.time)
+                },
+                calendar.get(Calendar.HOUR_OF_DAY),
+                calendar.get(Calendar.MINUTE),
+                false
+            ).show()
+        },
+        calendar.get(Calendar.YEAR),
+        calendar.get(Calendar.MONTH),
+        calendar.get(Calendar.DAY_OF_MONTH)
+    ).show()
 }
 
 @Composable

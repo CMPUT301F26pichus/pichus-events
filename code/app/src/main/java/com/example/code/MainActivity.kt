@@ -287,12 +287,11 @@ class MainActivity : ComponentActivity() {
                                                         )
                                                     )
                                                 }
-                                                waitingListDB.addWaitingList(
-                                                    WaitingList(
-                                                        campsiteID = campID,
-                                                        capacity = lottery.waitingList.capacity,
-                                                        registrationDeadline = lottery.registrationEnd
-                                                    )
+                                                // Keeps entrants who already joined when a lottery is edited
+                                                waitingListDB.saveSettings(
+                                                    campsiteID = campID,
+                                                    capacity = lottery.waitingList.capacity,
+                                                    deadline = lottery.registrationEnd
                                                 )
                                             }
                                             isCreatingWaitlist = false
