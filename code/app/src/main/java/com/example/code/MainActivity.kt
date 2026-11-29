@@ -261,7 +261,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                 } else if (isCreatingWaitlist) {
                                     CreateLotteryScreen(
-                                        ownerCampsites = campsiteDB.campsites.filter { it.ownerID == currentUser.userID },
+                                        allCampsites = campsiteDB.campsites,
                                         ownerID = currentUser.userID,
                                         existingLottery = selectedCampsite?.let { campsite ->
                                             lotteryDB.viewOwnLotteries(currentUser).find { campsite.id in it.campsiteIDs }
@@ -269,6 +269,20 @@ class MainActivity : ComponentActivity() {
                                         onSaveLottery = { lottery ->
                                             lotteryDB.addLottery(lottery)
                                             lottery.campsiteIDs.forEach { campID ->
+                                                val camp = campsiteDB.campsites.find { it.id == campID }
+                                                if (camp != null && camp.ownerID != currentUser.userID) {
+                                                    notificationService.send(
+                                                        Notification(
+                                                            message = Message(
+                                                                senderID = currentUser.userID,
+                                                                receiverID = camp.ownerID,
+                                                                content = "Do you want to collaborate on lottery for ${camp.name}?",
+                                                                timestamp = Timestamp.now()
+                                                            ),
+                                                            type = NotificationType.OWNER_ANNOUNCEMENT
+                                                        )
+                                                    )
+                                                }
                                                 waitingListDB.addWaitingList(
                                                     WaitingList(
                                                         campsiteID = campID,
@@ -580,15 +594,12 @@ class MainActivity : ComponentActivity() {
                                     // US 01.03.01, US 01.03.02: shows lottery results and other notifications
                                     NotificationsScreen(
                                         notifications = notificationDB.getNotificationsFor(currentUser.userID),
-                                        // Admin notification views (US 03.08.01)
-                                        isAdmin = isAdmin,
                                         sentNotifications = notificationDB.getSentNotificationsBy(currentUser.userID),
                                         allNotifications = notificationDB.getAllNotifications(),
-
+                                        isOwner = isOwnerMode,
+                                        isAdmin = isAdmin,
                                         onNotificationClick = { notification ->
                                             if (notification.type == NotificationType.LOTTERY_WON) {
-                                                // Notifications don't store which lottery they're about,
-                                                // so open the first win that hasn't been reserved or declined yet
                                                 val win = unclaimedWins.firstOrNull()
                                                 if (win != null) {
                                                     selectedWonLotteryID = win.lotteryID
