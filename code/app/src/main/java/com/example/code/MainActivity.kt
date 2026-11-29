@@ -447,6 +447,10 @@ class MainActivity : ComponentActivity() {
                                             onBack = { selectedReservationId = null },
                                             onCancelReservation = {
                                                 reservationDB.cancelReservation(reservation)
+                                                // Give the cancelled days back to the campsite's availability
+                                                if (reservation.startDate != null && reservation.endDate != null) {
+                                                    availabilityDB.restoreDates(campsite, reservation.startDate, reservation.endDate)
+                                                }
                                                 selectedReservationId = null
                                             },
                                             onRate = { selectedRating ->
@@ -533,6 +537,10 @@ class MainActivity : ComponentActivity() {
                                                     status = "ACTIVE"
                                                 )
                                             )
+                                            availabilityDB.viewCampsiteAvailability(campsite)
+                                                .flatMap { it.dates.orEmpty() }
+                                                .filter { isDayBetween(it.toDate(), start, end) }
+                                                .forEach { availabilityDB.removeDate(campsite, it) }
                                             selectedWonLotteryID = null
                                             selectedTab = AppTab.RESERVATIONS // Show the new reservation
                                         },
