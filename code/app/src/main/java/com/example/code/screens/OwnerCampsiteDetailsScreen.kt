@@ -43,6 +43,14 @@ import com.example.code.ui.theme.PichusTheme
 import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
 import java.util.Locale
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 
 /**
  * US 02.01.04: As a campsite owner, I want to view details of my campsite (including map location, images, tags).
@@ -62,8 +70,12 @@ fun OwnerCampsiteDetailsScreen(
     waitingList: WaitingList? = null,
     users: List<User> = emptyList(),
     onCreateWaitlistClick: () -> Unit = {},
-    onDrawLotteryClick: () -> Unit = {}
+    onDrawLotteryClick: () -> Unit = {},
+    onMessageEntrant: (Reservation, String) -> Unit = { _, _ -> } //default callback accepts 2 arguments but doesn't do anything with them
 ) {
+    var selectedReservation by remember { mutableStateOf<Reservation?>(null) }
+    var messageText by remember { mutableStateOf("") }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -415,15 +427,85 @@ fun OwnerCampsiteDetailsScreen(
                     bookedReservations.forEach { res ->
                         val start = formatDate(res.startDate)
                         val end = formatDate(res.endDate)
-                        Text(
-                            text = "• $start  to  $end",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        val entrant = users.find { it.userID == res.customerID }
+                        val entrantName = entrant?.name?.ifBlank { null } ?: "Entrant #${res.customerID}"
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = entrantName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(text = "$start to $end", style = MaterialTheme.typography.bodyLarge)
+
+                                OutlinedButton(
+                                    onClick = { selectedReservation = res
+                                        messageText = ""
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("MESSAGE ENTRANT")
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+    selectedReservation?.let { reservation ->
+        val entrant = users.find { it.userID == reservation.customerID }
+        val entrantName = entrant?.name?.ifBlank { null } ?: "Entrant #${reservation.customerID}"
+
+        AlertDialog(
+            onDismissRequest = {
+                selectedReservation = null
+                messageText = ""
+            },
+            title = {
+                Text("Message $entrantName")
+            },
+            text = {
+                TextField(
+                    value = messageText,
+                    onValueChange = { messageText = it },
+                    label = { Text("Your message") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val text = messageText.trim()
+                        if (text.isNotEmpty()) {
+                            onMessageEntrant(reservation, text)
+                            selectedReservation = null
+                            messageText = ""
+                        }
+                    },
+                    enabled = messageText.isNotBlank()
+                ) {
+                    Text("SEND")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        selectedReservation = null
+                        messageText = ""
+                    }
+                ) {
+                    Text("CANCEL")
+                }
+            }
+        )
     }
 }
 
