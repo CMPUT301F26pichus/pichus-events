@@ -46,19 +46,20 @@ import com.google.firebase.Timestamp
 import java.util.Date
 
 /**
- * US 02.04.01, US 02.04.02, US 02.04.03, US 02.04.04, US 02.04.05, US 02.04.07:
+ * US 02.04.01, US 02.04.02, US 02.04.03, US 02.04.04, US 02.04.05, US 02.04.07, US 02.04.08:
  * As a campsite owner, I want to create a lottery, select multiple campsites (US 02.04.02),
+ * list multiple campsites with other campsite owners (US 02.04.08),
  * set registration period (US 02.04.03), booking period (US 02.04.04), number of winners (US 02.04.05),
  * and optional capacity (US 02.04.07).
  */
 @Composable
 fun CreateLotteryScreen(
-    ownerCampsites: List<Campsite>,
+    allCampsites: List<Campsite>,
     ownerID: Int,
     existingLottery: Lottery?,
     onSaveLottery: (Lottery) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
 ) {
     var selectedCampsiteIDs by rememberSaveable {
         mutableStateOf(existingLottery?.campsiteIDs?.toSet() ?: emptySet())
@@ -93,9 +94,8 @@ fun CreateLotteryScreen(
             modifier = Modifier.padding(bottom = 4.dp)
         )
 
-        // Multiple Campsites Selection (US 02.04.02)
         Text(
-            text = "Select Campsites for Lottery:",
+            text = "Select Campsites (Own & Other Owners):",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.align(Alignment.Start)
         )
@@ -109,11 +109,12 @@ fun CreateLotteryScreen(
                 modifier = Modifier.padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                if (ownerCampsites.isEmpty()) {
+                if (allCampsites.isEmpty()) {
                     Text("No campsites registered yet.", style = MaterialTheme.typography.bodyMedium)
                 } else {
-                    ownerCampsites.forEach { campsite ->
+                    allCampsites.forEach { campsite ->
                         val isChecked = campsite.id in selectedCampsiteIDs
+                        val ownerLabel = if (campsite.ownerID == ownerID) "(My Campsite)" else "(Other Owner)"
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -138,7 +139,7 @@ fun CreateLotteryScreen(
                                 }
                             )
                             Text(
-                                text = campsite.name,
+                                text = "${campsite.name} $ownerLabel",
                                 style = MaterialTheme.typography.bodyLarge,
                                 modifier = Modifier.padding(start = 8.dp)
                             )
@@ -148,7 +149,6 @@ fun CreateLotteryScreen(
             }
         }
 
-        // Registration Period (US 02.04.03)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = "Registration Period (Days from now):",
@@ -163,7 +163,6 @@ fun CreateLotteryScreen(
             )
         }
 
-        // Optional Capacity (US 02.04.07)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = "Optional Capacity (Leave blank for unlimited):",
@@ -178,7 +177,6 @@ fun CreateLotteryScreen(
             )
         }
 
-        // Number of Winners (US 02.04.05)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = "Number of Winners:",
@@ -193,7 +191,6 @@ fun CreateLotteryScreen(
             )
         }
 
-        // Booking Period (US 02.04.04)
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = "Booking Period (Days from now):",
@@ -310,7 +307,7 @@ private fun LotteryPillTextField(
 private fun CreateLotteryScreenPreview() {
     PichusTheme {
         CreateLotteryScreen(
-            ownerCampsites = SampleCampsites.all(),
+            allCampsites = SampleCampsites.all(),
             ownerID = 1,
             existingLottery = null,
             onSaveLottery = {},

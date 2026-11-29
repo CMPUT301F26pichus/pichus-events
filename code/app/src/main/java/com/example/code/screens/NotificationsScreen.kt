@@ -3,12 +3,15 @@ package com.example.code.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -17,13 +20,12 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.example.code.Notification
 import com.example.code.NotificationService
@@ -40,21 +42,26 @@ fun NotificationsScreen(
     notifications: List<Notification>,
     onNotificationClick: (Notification) -> Unit = {},
     modifier: Modifier = Modifier,
+    isOwner: Boolean = false,
     isAdmin: Boolean = false,
     sentNotifications: List<Notification> = emptyList(),
     allNotifications: List<Notification> = emptyList()
 ) {
-    // 0 = Inbox, 1 = Sent, 2 = All
-    var selectedAdminTab by rememberSaveable { mutableStateOf(0) }
+    var selectedTab by rememberSaveable { mutableStateOf(0) }
 
     val dateFormat = SimpleDateFormat("MMM dd, yyyy h:mm a", Locale.getDefault())
 
-    // Choose which notifications to display.
     val displayedNotifications = when {
-        !isAdmin -> notifications
-        selectedAdminTab == 0 -> notifications
-        selectedAdminTab == 1 -> sentNotifications
-        else -> allNotifications
+        isAdmin -> when (selectedTab) {
+            0 -> notifications
+            1 -> sentNotifications
+            else -> allNotifications
+        }
+        isOwner -> when (selectedTab) {
+            0 -> notifications
+            else -> sentNotifications
+        }
+        else -> notifications
     }
 
     Column(
@@ -70,20 +77,51 @@ fun NotificationsScreen(
                 .padding(vertical = 12.dp)
         )
 
-        // Only admins get the three notification tabs
         if (isAdmin) {
-            PrimaryTabRow(selectedTabIndex = selectedAdminTab) {
-                Tab(selected = selectedAdminTab == 0, onClick = { selectedAdminTab = 0 }, text = { Text("INBOX") })
-                Tab(selected = selectedAdminTab == 1, onClick = { selectedAdminTab = 1 }, text = { Text("SENT") })
-                Tab(selected = selectedAdminTab == 2, onClick = { selectedAdminTab = 2 }, text = { Text("ALL") })
+            PrimaryTabRow(selectedTabIndex = selectedTab) {
+                Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("INBOX") })
+                Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("SENT") })
+                Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("ALL") })
+            }
+        } else if (isOwner) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { selectedTab = 0 },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (selectedTab == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = if (selectedTab == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Text("INBOX")
+                }
+                Button(
+                    onClick = { selectedTab = 1 },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (selectedTab == 1) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = if (selectedTab == 1) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Text("SENT")
+                }
             }
         }
+
         if (displayedNotifications.isEmpty()) {
             val emptyMessage = when {
-                !isAdmin -> "No notifications yet."
-                selectedAdminTab == 0 -> "No notifications received yet."
-                selectedAdminTab == 1 -> "You haven't sent any notifications yet."
-                else -> "No notifications in the system yet."
+                isAdmin -> when (selectedTab) {
+                    0 -> "No notifications received yet."
+                    1 -> "You haven't sent any notifications yet."
+                    else -> "No notifications in the system yet."
+                }
+                isOwner -> if (selectedTab == 1) "No sent notifications yet." else "No notifications yet."
+                else -> "No notifications yet."
             }
             Text(
                 text = emptyMessage,
@@ -102,7 +140,7 @@ fun NotificationsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .then(
-                                if (!isAdmin || selectedAdminTab == 0) {
+                                if (!isAdmin || selectedTab == 0) {
                                     Modifier.clickable { onNotificationClick(notification) }
                                 } else {
                                     Modifier
@@ -114,16 +152,14 @@ fun NotificationsScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = notificationTitle(notification.type),
+                                text = notificationTitle(notification),
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = notification.message.content,
                                 style = MaterialTheme.typography.bodyMedium
                             )
-
-                            // Admin can identify who sent and received each notification.
-                            if (isAdmin && selectedAdminTab != 0) {
+                            if (isAdmin && selectedTab != 0) {
                                 Text(
                                     text = "From: ${if (notification.message.senderID == NotificationService.SYSTEM_ID) "System" else notification.message.senderID}",
                                     style = MaterialTheme.typography.bodySmall,
@@ -156,14 +192,20 @@ fun NotificationsScreen(
  * @param type what the notification is about
  * @return heading shown at the top of the notification card
  */
-fun notificationTitle(type: NotificationType): String {
-    return when (type) {
+fun notificationTitle(notification: Notification): String {
+    return when (notification.type) {
         NotificationType.LOTTERY_WON -> "Lottery Results: You Won!"
         NotificationType.LOTTERY_LOST -> "Lottery Results: Not Selected"
         NotificationType.JOINED_WAITLIST -> "Joined Waitlist"
         NotificationType.RESERVATION_CONFIRMED -> "Reservation Confirmed"
         NotificationType.RESERVATION_CANCELLED -> "Reservation Cancelled"
-        NotificationType.OWNER_ANNOUNCEMENT -> "Notification From Owner"
+        NotificationType.OWNER_ANNOUNCEMENT -> {
+            if (notification.message.content.contains("collaborate", ignoreCase = true)) {
+                "Potential Collaboration"
+            } else {
+                "Notification From Owner"
+            }
+        }
         NotificationType.ENTRANT_MESSAGE -> "New Message"
     }
 }
