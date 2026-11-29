@@ -50,4 +50,13 @@ class ImageDBTest {
         waitUntil { findTestImage() == null }
         assertTrue(findTestImage() == null)
     }
+
+    @Test
+    fun deleteCampsiteImagesRemovesImage() {
+        val image = addTestImage()
+        waitUntil { findTestImage() != null }
+        imageDB.deleteCampsiteImages(campsiteID, onSuccess = {}, onFailure = {})
+        waitUntil { findTestImage() == null }
+        assertTrue(findTestImage() == null)
+    }
 }
