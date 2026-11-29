@@ -336,12 +336,23 @@ class MainActivity : ComponentActivity() {
                                         OwnerCampsiteDetailsScreen(
                                             campsite = campsite,
                                             imageDB = imageDB,
+                                            lottery = lotteryDB.viewOwnLotteries(currentUser).find { campsite.id in it.campsiteIDs },
                                             bookedReservations = reservationDB.reservations.filter { it.campsiteID == campsite.id && it.status == "ACTIVE" },
                                             waitingList = waitingListDB.getWaitingList(campsite.id),
                                             users = userDB.users,
                                             onBack = { selectedCampsite = null },
                                             onUpdateClick = { isUpdatingCampsite = true },
                                             onCreateWaitlistClick = { isCreatingWaitlist = true },
+                                            onDrawLotteryClick = {
+                                                val lottery = lotteryDB.viewOwnLotteries(currentUser).find { campsite.id in it.campsiteIDs }
+                                                if (lottery != null) {
+                                                    lottery.waitingList = WaitingList(
+                                                        lottery.lotteryID,
+                                                        waitingListDB.getEntrantsFor(lottery.campsiteIDs).toMutableList()
+                                                    )
+                                                    lotteryService.forceDraw(lottery)
+                                                }
+                                            },
                                             modifier = Modifier.padding(innerPadding)
                                         )
                                     } else {
@@ -355,10 +366,24 @@ class MainActivity : ComponentActivity() {
                                             imageDB = imageDB,
                                             isWaitlistOpen = isWaitlistOpen,
                                             onJoinLottery = {
-                                                waitingListDB.joinWaitingList(
+                                                val success = waitingListDB.joinWaitingList(
                                                     campsite.id,
                                                     UserSession.currentUserId
                                                 )
+                                                if (success) {
+                                                    notificationService.send(
+                                                        Notification(
+                                                            message = Message(
+                                                                senderID = NotificationService.SYSTEM_ID,
+                                                                receiverID = UserSession.currentUserId,
+                                                                content = "You have entered the waitlist for ${campsite.name} lottery.",
+                                                                timestamp = Timestamp.now()
+                                                            ),
+                                                            type = NotificationType.JOINED_WAITLIST
+                                                        )
+                                                    )
+                                                }
+                                                success
                                             },
                                             onLeaveWaitlist = {
                                                 waitingListDB.leaveWaitingList(

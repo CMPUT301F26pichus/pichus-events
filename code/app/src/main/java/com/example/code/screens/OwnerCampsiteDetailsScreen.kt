@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.code.Campsite
 import com.example.code.ImageDB
+import com.example.code.Lottery
+import com.example.code.LotteryStatus
 import com.example.code.Reservation
 import com.example.code.User
 import com.example.code.WaitingList
@@ -34,6 +36,7 @@ import com.example.code.components.BackButton
 import com.example.code.components.CampsiteImageCarousel
 import com.example.code.components.CampsiteMapView
 import com.example.code.data.SampleCampsites
+import com.example.code.ui.theme.DarkBrown
 import com.example.code.ui.theme.DeepSage
 import com.example.code.ui.theme.PichusGreen
 import com.example.code.ui.theme.PichusTheme
@@ -52,12 +55,14 @@ fun OwnerCampsiteDetailsScreen(
     campsite: Campsite,
     modifier: Modifier = Modifier,
     imageDB: ImageDB? = null,
+    lottery: Lottery? = null,
     onBack: () -> Unit,
     onUpdateClick: () -> Unit,
     bookedReservations: List<Reservation> = emptyList(),
     waitingList: WaitingList? = null,
     users: List<User> = emptyList(),
-    onCreateWaitlistClick: () -> Unit = {}
+    onCreateWaitlistClick: () -> Unit = {},
+    onDrawLotteryClick: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -242,8 +247,6 @@ fun OwnerCampsiteDetailsScreen(
                     )
                 }
 
-                Spacer(Modifier.height(4.dp))
-
                 Button(
                     onClick = onCreateWaitlistClick,
                     shape = RoundedCornerShape(50),
@@ -257,6 +260,78 @@ fun OwnerCampsiteDetailsScreen(
                         text = if (waitingList == null) "CREATE LOTTERY" else "EDIT LOTTERY",
                         fontWeight = FontWeight.Bold
                     )
+                }
+
+                if (waitingList != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Button(
+                        onClick = onDrawLotteryClick,
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = DarkBrown,
+                            contentColor = MaterialTheme.colorScheme.onTertiary
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        Text(
+                            text = "DRAW LOTTERY NOW",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        // Lottery Winners Section (Shown when draw is complete - above Entrants)
+        if (lottery != null && lottery.status == LotteryStatus.COMPLETE) {
+            Text(
+                text = "Lottery Winners:",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier
+                    .align(Alignment.Start)
+                    .padding(top = 8.dp, bottom = 4.dp)
+            )
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant
+                ),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (lottery.winnerIDs.isEmpty()) {
+                        Text(
+                            text = "No winners were drawn.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                    } else {
+                        lottery.winnerIDs.forEach { winnerID ->
+                            val user = users.find { it.userID == winnerID }
+                            val displayName = user?.name?.ifBlank { null } ?: "Winner #$winnerID"
+
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = "★ $displayName",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
