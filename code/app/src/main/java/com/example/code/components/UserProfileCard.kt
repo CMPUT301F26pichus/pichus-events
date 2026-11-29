@@ -107,7 +107,7 @@ fun UserProfileCard(
                 )
                 Text(text = user.role)
                 Text(text = user.email)
-                Text(text = user.phoneNum.toString())
+                Text(text = "User ID: ${user.userID}")
             }
 
             IconButton(onClick = onDeleteClick) {
