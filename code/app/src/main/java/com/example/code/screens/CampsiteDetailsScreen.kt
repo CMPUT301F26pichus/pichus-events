@@ -47,6 +47,8 @@ import com.example.code.ImageDB
 import com.example.code.Reservation
 import com.example.code.Review
 import com.example.code.User
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 /**
  * Campsite details screen (US 01.01.05). Shows more info about the campsite the entrant selects:
@@ -56,8 +58,9 @@ import com.example.code.User
  * 4. Max occupancy
  * 5. Price
  * 6. Description / amenities
- * 7. Tags
- * 8. Rules/policies
+ * 7. Booking period
+ * 8. Tags
+ * 9. Rules/policies
  */
 
 @Composable
@@ -111,7 +114,43 @@ fun CampsiteDetailsScreen(
         )
         Text(text = "Max Occupancy: ${campsite.occupancy}", style = MaterialTheme.typography.bodyLarge)
         Text(text = "Price: $${"%.2f".format(campsite.price)} / night", style = MaterialTheme.typography.bodyLarge)
+
+        if (campsite.description.isNotBlank()) {
+            Text(text = "Description: ${campsite.description}", style = MaterialTheme.typography.bodyLarge)
+        }
+
+        if (campsite.bookingStart != null && campsite.bookingEnd != null) {
+            val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
+            val startStr = dateFormat.format(campsite.bookingStart!!.toDate())
+            val endStr = dateFormat.format(campsite.bookingEnd!!.toDate())
+            Text(text = "Booking Period: $startStr - $endStr", style = MaterialTheme.typography.bodyLarge)
+        }
+
         Text(text = "Rules: ${campsite.policy}", style = MaterialTheme.typography.bodyMedium)
+
+        if (campsite.tags.isNotBlank()) {
+            val tagList = campsite.tags.split(",", " ").map { it.trim() }.filter { it.isNotBlank() }
+            if (tagList.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(vertical = 4.dp)
+                ) {
+                    tagList.forEach { tag ->
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                        ) {
+                            Text(
+                                text = tag,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         Spacer(Modifier.height(8.dp))
 
