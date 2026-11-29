@@ -51,4 +51,22 @@ class LotteryService(
         notificationService.sendToAll(losers, NotificationType.LOTTERY_LOST,
             "You were not picked in the lottery this time.")
     }
+
+    /**
+     * Forces the lottery draw immediately on command, saves it, and notifies winners and losers.
+     *
+     * @param lottery lottery to draw
+     */
+    fun forceDraw(lottery: Lottery) {
+        if (lottery.status == LotteryStatus.COMPLETE) {
+            return
+        }
+        val winners = drawWinners(lottery)
+        val losers = lottery.waitingList.entrantIDs.filter { it !in winners }
+        lotteryDB.updateLottery(lottery)
+        notificationService.sendToAll(winners, NotificationType.LOTTERY_WON,
+            "You won the lottery! Pick your dates in Reservations.")
+        notificationService.sendToAll(losers, NotificationType.LOTTERY_LOST,
+            "You were not picked in the lottery this time.")
+    }
 }

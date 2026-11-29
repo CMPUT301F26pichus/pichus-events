@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -54,7 +55,9 @@ import com.example.code.User
  * 3. Rating
  * 4. Max occupancy
  * 5. Price
- * 6. Rules/policies
+ * 6. Description / amenities
+ * 7. Tags
+ * 8. Rules/policies
  */
 
 @Composable
@@ -170,7 +173,7 @@ fun CampsiteDetailsScreen(
                         onLeaveWaitlist()
                     },
                     // Make dark brown
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.tertiary,
                         contentColor = MaterialTheme.colorScheme.onTertiary
                     ),
@@ -315,7 +318,7 @@ fun CampsiteDetailsScreen(
             Button(
                 onClick = { showDeleteConfirmation = true },
                 modifier = Modifier.fillMaxWidth(),
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError
                 )
@@ -336,7 +339,7 @@ fun CampsiteDetailsScreen(
                         showDeleteConfirmation = false
                         onDeleteCampsite()
                     },
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                    colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     )
@@ -347,7 +350,7 @@ fun CampsiteDetailsScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showDeleteConfirmation = false },
-                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
+                    colors = ButtonDefaults.textButtonColors(
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
