@@ -636,6 +636,9 @@ class MainActivity : ComponentActivity() {
                                                 receivedMessages = messageDB.viewReceivedMessages(currentUser),
                                                 sentMessages = messageDB.viewSentMessages(currentUser),
                                                 users = userDB.users,
+                                                isAdmin = isAdmin,
+                                                allMessages = messageDB.messages,
+                                                campsites = campsiteDB.campsites,
                                                 onBack = { showMessages = false },
                                                 modifier = Modifier.padding(innerPadding)
                                             )
