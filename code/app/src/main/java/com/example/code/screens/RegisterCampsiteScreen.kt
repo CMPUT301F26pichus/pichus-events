@@ -1,60 +1,60 @@
 package com.example.code.screens
 
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import com.example.code.Campsite
-import com.example.code.components.BackButton
-import com.example.code.ui.theme.DarkBrown
-import com.example.code.ui.theme.PichusTheme
-import com.example.code.ImageDB
 import com.example.code.Image
+import com.example.code.ImageDB
+import com.example.code.components.BackButton
 import com.example.code.components.ImageUtils
-import android.graphics.BitmapFactory
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.rememberCoroutineScope
+import com.example.code.ui.theme.DarkBrown
 import com.example.code.ui.theme.DeepSage
+import com.example.code.ui.theme.PichusTheme
+import com.google.firebase.firestore.GeoPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -64,9 +64,9 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /**
- * Owner register campsite screen. Owners can register new campsites (US 02.01.01).
+ * Owner register campsite screen. Owners can register new campsites (US 02.01.01),
+ * generate a unique QR code (US 02.02.01), and provide map location geolocation (US 02.01.02).
  */
-
 @Composable
 fun RegisterCampsiteScreen(
     currentUserId: Int,
@@ -79,7 +79,12 @@ fun RegisterCampsiteScreen(
     var location by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var occupancyText by rememberSaveable { mutableStateOf("") }
+    var tags by rememberSaveable { mutableStateOf("") }
+    var latText by rememberSaveable { mutableStateOf("") }
+    var lonText by rememberSaveable { mutableStateOf("") }
+    var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var selectedImageUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
@@ -139,8 +144,81 @@ fun RegisterCampsiteScreen(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
         )
 
+        // 5. Tags
+        CampsitePillTextField(
+            value = tags,
+            onValueChange = { tags = it },
+            placeholderText = "Tags"
+        )
+
+        // Map Location / Geolocation (US 02.01.02)
+        Text(
+            text = "MAP LOCATION (GEOLOCATION)",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.align(Alignment.Start).padding(top = 4.dp)
+        )
+
+        CampsitePillTextField(
+            value = latText,
+            onValueChange = { latText = it },
+            placeholderText = "Latitude (e.g. 53.5461)",
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        )
+
+        CampsitePillTextField(
+            value = lonText,
+            onValueChange = { lonText = it },
+            placeholderText = "Longitude (e.g. -113.4938)",
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        )
+
+        // Generate QR Code Section (US 02.02.01)
+        Text(
+            text = "GENERATE QR CODE",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp)
+        )
+
+        if (qrBitmap != null) {
+            Image(
+                bitmap = qrBitmap!!.asImageBitmap(),
+                contentDescription = "Campsite QR Code",
+                modifier = Modifier
+                    .size(150.dp)
+                    .align(Alignment.CenterHorizontally)
+            )
+        }
+
+        Button(
+            onClick = {
+                val tempCampsite = Campsite(
+                    name = name.ifBlank { "Campsite" },
+                    ownerID = currentUserId
+                )
+                qrBitmap = tempCampsite.createQRCode()
+            },
+            shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = DeepSage,
+                contentColor = MaterialTheme.colorScheme.onTertiary
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(42.dp)
+        ) {
+            Text(
+                text = "GENERATE",
+                fontWeight = FontWeight.Bold,
+                fontSize = 14.sp
+            )
+        }
+
         // Optional campsite image
-        Text(text = "CAMPSITE IMAGE (OPTIONAL)", style = MaterialTheme.typography.titleSmall, modifier = Modifier.align(Alignment.Start))
+        Text(
+            text = "CAMPSITE IMAGE (OPTIONAL)",
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.align(Alignment.Start)
+        )
 
         Box(
             modifier = Modifier
@@ -154,29 +232,23 @@ fun RegisterCampsiteScreen(
             contentAlignment = Alignment.Center
         ) {
             if (selectedImageUris.isNotEmpty()) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "${selectedImageUris.size} image(s) selected",
                         style = MaterialTheme.typography.titleMedium
                     )
-
                     Text(
                         text = "Tap to select more images",
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
             } else {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
                         imageVector = Icons.Default.AddPhotoAlternate,
                         contentDescription = null,
                         modifier = Modifier.size(40.dp)
                     )
-
                     Text("Tap to select campsite images")
                 }
             }
@@ -192,7 +264,7 @@ fun RegisterCampsiteScreen(
             Text(text = errorMessage!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
 
-        // Submit Button
+        // Register Button (Dark Brown pill button)
         Button(
             onClick = {
                 if (name.isBlank() || location.isBlank()) {
@@ -206,6 +278,10 @@ fun RegisterCampsiteScreen(
                     return@Button
                 }
 
+                val lat = latText.toDoubleOrNull()
+                val lon = lonText.toDoubleOrNull()
+                val geoPoint = if (lat != null && lon != null) GeoPoint(lat, lon) else null
+
                 val newCampsite = Campsite(
                     name = name.trim(),
                     locationName = location.trim(),
@@ -214,7 +290,9 @@ fun RegisterCampsiteScreen(
                     price = 0.0,
                     rating = 0.0,
                     policy = "",
-                    ownerID = currentUserId
+                    ownerID = currentUserId,
+                    tags = tags.trim(),
+                    location = geoPoint
                 )
 
                 if (selectedImageUris.isEmpty()) {
@@ -222,10 +300,10 @@ fun RegisterCampsiteScreen(
                 } else {
                     isUploading = true
                     errorMessage = null
-                    val imageUris = selectedImageUris // Keep a copy of the selected URIs for this upload
+                    val imageUris = selectedImageUris
 
                     scope.launch {
-                        try { // Upload images one at a time
+                        try {
                             for (uri in imageUris) {
                                 val compressedBytes = withContext(Dispatchers.IO) {
                                     ImageUtils.compressImage(context, uri)
@@ -240,22 +318,19 @@ fun RegisterCampsiteScreen(
                                 )
                                 imageDB.addImageAwait(campsiteImage)
                             }
-                            // Register the campsite after all images upload successfully.
                             isUploading = false
                             onCampsiteRegistered(newCampsite)
-
                         } catch (exception: Exception) {
                             isUploading = false
-                            errorMessage = exception.message
-                                ?: "Could not upload campsite images."
+                            errorMessage = exception.message ?: "Could not upload campsite images."
                         }
                     }
                 }
             },
-            enabled = !isUploading, // Prevent multiple submissions while uploading
+            enabled = !isUploading,
             shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(
-                containerColor = DeepSage,
+                containerColor = DarkBrown,
                 contentColor = MaterialTheme.colorScheme.onTertiary
             ),
             modifier = Modifier
@@ -264,7 +339,7 @@ fun RegisterCampsiteScreen(
                 .height(48.dp)
         ) {
             Text(
-                text = if (isUploading) "Uploading Images..." else "REGISTER CAMPSITE",
+                text = if (isUploading) "Uploading Images..." else "REGISTER",
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
             )
@@ -272,9 +347,6 @@ fun RegisterCampsiteScreen(
     }
 }
 
-/**
- * Custom rounded pill text field matching app design mockup
- */
 @Composable
 private fun CampsitePillTextField(
     value: String,

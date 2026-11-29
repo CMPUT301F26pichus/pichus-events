@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.code.components.BackButton
 import com.example.code.components.CampsiteImageCarousel
+import com.example.code.components.CampsiteMapView
 import com.example.code.Campsite
 import com.example.code.ImageDB
 import com.example.code.Reservation
@@ -108,6 +109,42 @@ fun CampsiteDetailsScreen(
         Text(text = "Max Occupancy: ${campsite.occupancy}", style = MaterialTheme.typography.bodyLarge)
         Text(text = "Price: $${"%.2f".format(campsite.price)} / night", style = MaterialTheme.typography.bodyLarge)
         Text(text = "Rules: ${campsite.policy}", style = MaterialTheme.typography.bodyMedium)
+
+        Spacer(Modifier.height(8.dp))
+
+        // Map Location Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant
+            ),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Map Location",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                val lat = campsite.location?.latitude ?: 53.5461
+                val lon = campsite.location?.longitude ?: -113.4938
+                CampsiteMapView(
+                    latitude = lat,
+                    longitude = lon,
+                    title = campsite.name.ifBlank { "Campsite Location" }
+                )
+                if (campsite.location == null) {
+                    Text(
+                        text = "Default location shown.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+            }
+        }
 
         Spacer(Modifier.height(16.dp)) //extra space before button
 
