@@ -71,7 +71,7 @@ fun OwnerCampsiteDetailsScreen(
     users: List<User> = emptyList(),
     onCreateWaitlistClick: () -> Unit = {},
     onDrawLotteryClick: () -> Unit = {},
-    onMessageEntrant: (Reservation, String) -> Unit = { _, _ -> } //default callback accepts 2 arguments but doesn't do anything with them
+    onMessageEntrant: (Reservation, String) -> Unit = { _, _ -> }
 ) {
     var selectedReservation by remember { mutableStateOf<Reservation?>(null) }
     var messageText by remember { mutableStateOf("") }
@@ -95,13 +95,11 @@ fun OwnerCampsiteDetailsScreen(
             modifier = Modifier.padding(bottom = 4.dp)
         )
 
-        // Campsite Images Carousel (US 02.01.02)
         if (imageDB != null) {
             CampsiteImageCarousel(campsiteId = campsite.id, imageDB = imageDB)
             Spacer(Modifier.height(4.dp))
         }
 
-        // Update Button (US 02.01.03)
         Button(
             onClick = onUpdateClick,
             shape = RoundedCornerShape(50),
@@ -121,7 +119,6 @@ fun OwnerCampsiteDetailsScreen(
             )
         }
 
-        // Details Card (Bubble 1: Location, Max Occupancy, Price, Rating, Description, Tags)
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
@@ -150,8 +147,15 @@ fun OwnerCampsiteDetailsScreen(
                     }
                 )
                 DetailRow(label = "Description / Rules", value = campsite.policy.ifBlank { "None" })
+                DetailRow(
+                    label = "Booking Period",
+                    value = if (campsite.bookingStart != null && campsite.bookingEnd != null) {
+                        "${formatDate(campsite.bookingStart)} - ${formatDate(campsite.bookingEnd)}"
+                    } else {
+                        "Not specified"
+                    }
+                )
 
-                // Tags (US 02.01.02)
                 if (campsite.tags.isNotBlank()) {
                     val tagList = campsite.tags.split(",", " ").map { it.trim() }.filter { it.isNotBlank() }
                     if (tagList.isNotEmpty()) {
@@ -184,7 +188,6 @@ fun OwnerCampsiteDetailsScreen(
             }
         }
 
-        // Map Location Card (Bubble 2: Map Location below Details Card)
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(
@@ -218,7 +221,6 @@ fun OwnerCampsiteDetailsScreen(
             }
         }
 
-        // Lottery Settings Section (US 02.04.03, US 02.04.07)
         Text(
             text = "Lottery Settings:",
             style = MaterialTheme.typography.titleMedium,
@@ -297,7 +299,6 @@ fun OwnerCampsiteDetailsScreen(
             }
         }
 
-        // Lottery Winners Section (Shown when draw is complete - above Entrants)
         if (lottery != null && lottery.status == LotteryStatus.COMPLETE) {
             Text(
                 text = "Lottery Winners:",
@@ -348,7 +349,6 @@ fun OwnerCampsiteDetailsScreen(
             }
         }
 
-        // Entrants List Section (US 02.09.01)
         Text(
             text = "Entrants on Waitlist:",
             style = MaterialTheme.typography.titleMedium,
@@ -397,7 +397,6 @@ fun OwnerCampsiteDetailsScreen(
             }
         }
 
-        // Booked Dates Section (US 02.06.01)
         Text(
             text = "Booked dates:",
             style = MaterialTheme.typography.titleMedium,
@@ -515,7 +514,7 @@ private fun formatDeadline(timestamp: Timestamp?): String {
 }
 
 private fun formatDate(timestamp: Timestamp?): String {
-    if (timestamp == null) return "N/A"
+    if (timestamp == null) return "Not specified"
     return SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()).format(timestamp.toDate())
 }
 
