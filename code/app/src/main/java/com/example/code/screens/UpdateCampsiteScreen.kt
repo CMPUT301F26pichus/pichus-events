@@ -1,5 +1,8 @@
 package com.example.code.screens
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.Context
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -57,19 +60,20 @@ import com.example.code.components.BackButton
 import com.example.code.components.ImageUtils
 import com.example.code.ui.theme.DeepSage
 import com.example.code.ui.theme.PichusTheme
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.GeoPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/**
- * US 02.01.03: As a campsite owner, I want to update details about my campsite.
- * US 02.01.02: Update map location (geolocation), description, max occupancy, tags, and images.
- */
 @Composable
 fun UpdateCampsiteScreen(
     campsite: Campsite,
@@ -80,6 +84,7 @@ fun UpdateCampsiteScreen(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault()) }
 
     var location by rememberSaveable { mutableStateOf(campsite.locationName) }
     var description by rememberSaveable { mutableStateOf(campsite.policy) }
@@ -87,11 +92,23 @@ fun UpdateCampsiteScreen(
     var tags by rememberSaveable { mutableStateOf(campsite.tags) }
     var latText by rememberSaveable { mutableStateOf(campsite.location?.latitude?.toString() ?: "") }
     var lonText by rememberSaveable { mutableStateOf(campsite.location?.longitude?.toString() ?: "") }
+
+    var bookingStartMillis by rememberSaveable {
+        mutableStateOf(campsite.bookingStart?.toDate()?.time ?: System.currentTimeMillis())
+    }
+    var bookingEndMillis by rememberSaveable {
+        mutableStateOf(campsite.bookingEnd?.toDate()?.time ?: (System.currentTimeMillis() + 7L * 24 * 60 * 60 * 1000))
+    }
+
+    val bookingStartDate = Date(bookingStartMillis)
+    val bookingEndDate = Date(bookingEndMillis)
+
     var selectedImageUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
     val removedImageIds = remember { mutableStateListOf<String>() }
     var isSelectingImagesToRemove by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var isSaving by rememberSaveable { mutableStateOf(false) }
+
     val existingImages = imageDB.images.filter { image ->
         image.imageType == "CAMPSITE" &&
                 image.campsiteId == campsite.id
@@ -120,7 +137,6 @@ fun UpdateCampsiteScreen(
             modifier = Modifier.padding(bottom = 8.dp)
         )
 
-        // The campsite name is displayed but not editable because the campsite ID is based on its name
         UpdatePillTextField(
             value = campsite.name,
             onValueChange = {},
@@ -173,6 +189,54 @@ fun UpdateCampsiteScreen(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
         )
 
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "Booking Start Date & Time:",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Button(
+                onClick = {
+                    showUpDateTimePicker(context, bookingStartDate) { bookingStartMillis = it.time }
+                },
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = dateFormat.format(bookingStartDate),
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = "Booking End Date & Time:",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Button(
+                onClick = {
+                    showUpDateTimePicker(context, bookingEndDate) { bookingEndMillis = it.time }
+                },
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = dateFormat.format(bookingEndDate),
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
         Text(
             text = "IMAGES",
             style = MaterialTheme.typography.titleMedium,
@@ -204,12 +268,10 @@ fun UpdateCampsiteScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 userScrollEnabled = false
             ) {
-
                 items(
                     items = visibleExistingImages,
                     key = { it.id }
                 ) { image ->
-
                     val bitmap = remember(image.id, image.imageData) {
                         image.imageData?.toBytes()?.let { bytes ->
                             BitmapFactory.decodeByteArray(
@@ -260,7 +322,6 @@ fun UpdateCampsiteScreen(
                     items = selectedImageUris,
                     key = { "new_$it" }
                 ) { uri ->
-
                     val bitmap = remember(uri) {
                         context.contentResolver.openInputStream(uri)?.use { stream ->
                             BitmapFactory.decodeStream(stream)?.asImageBitmap()
@@ -317,14 +378,11 @@ fun UpdateCampsiteScreen(
             Button(
                 onClick = {
                     if (isSelectingImagesToRemove) {
-                        // Cancel selection and restore hidden images.
                         isSelectingImagesToRemove = false
                         removedImageIds.clear()
                     } else if (removedImageIds.isNotEmpty()) {
-                        // Undo images previously selected for removal.
                         removedImageIds.clear()
                     } else {
-                        // Enter image removal mode.
                         isSelectingImagesToRemove = true
                     }
                 },
@@ -395,6 +453,11 @@ fun UpdateCampsiteScreen(
                     return@Button
                 }
 
+                if (bookingEndMillis <= bookingStartMillis) {
+                    errorMessage = "Booking end time must be after booking start time."
+                    return@Button
+                }
+
                 val lat = latText.toDoubleOrNull()
                 val lon = lonText.toDoubleOrNull()
                 val geoPoint = if (lat != null && lon != null) GeoPoint(lat, lon) else null
@@ -431,6 +494,8 @@ fun UpdateCampsiteScreen(
                         campsite.policy = description.trim()
                         campsite.tags = tags.trim()
                         campsite.location = geoPoint
+                        campsite.bookingStart = Timestamp(bookingStartDate)
+                        campsite.bookingEnd = Timestamp(bookingEndDate)
 
                         onCampsiteUpdated(campsite)
 
@@ -460,6 +525,32 @@ fun UpdateCampsiteScreen(
         }
         Spacer(Modifier.height(8.dp))
     }
+}
+
+private fun showUpDateTimePicker(context: Context, initialDate: Date, onSelected: (Date) -> Unit) {
+    val calendar = Calendar.getInstance().apply { time = initialDate }
+    DatePickerDialog(
+        context,
+        { _, year, month, dayOfMonth ->
+            calendar.set(year, month, dayOfMonth)
+            TimePickerDialog(
+                context,
+                { _, hourOfDay, minute ->
+                    calendar.set(Calendar.HOUR_OF_DAY, hourOfDay)
+                    calendar.set(Calendar.MINUTE, minute)
+                    calendar.set(Calendar.SECOND, 0)
+                    calendar.set(Calendar.MILLISECOND, 0)
+                    onSelected(calendar.time)
+                },
+                calendar.get(Calendar.HOUR_OF_DAY),
+                calendar.get(Calendar.MINUTE),
+                false
+            ).show()
+        },
+        calendar.get(Calendar.YEAR),
+        calendar.get(Calendar.MONTH),
+        calendar.get(Calendar.DAY_OF_MONTH)
+    ).show()
 }
 
 @Composable
