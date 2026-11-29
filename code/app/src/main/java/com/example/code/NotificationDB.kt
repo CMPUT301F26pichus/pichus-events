@@ -55,6 +55,29 @@ class NotificationDB {
     }
 
     /**
+     * Gets notifications sent by one user, newest first.
+     *
+     * @param userID user whose sent notifications to get
+     * @return that user's sent notifications, newest first
+     */
+    fun getSentNotificationsBy(userID: Int): List<Notification> {
+        return _notifications
+            .filter { it.message.senderID == userID }
+            .sortedByDescending { it.message.timestamp }
+    }
+
+    /**
+     * Gets every notification in the system, newest first.
+     *
+     * Admin-only use (US 03.08.01).
+     *
+     * @return all notifications, newest first
+     */
+    fun getAllNotifications(): List<Notification> {
+        return _notifications.sortedByDescending { it.message.timestamp }
+    }
+
+    /**
      * Updates local _notifications list
      */
     init {
