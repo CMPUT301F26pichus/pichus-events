@@ -2,6 +2,7 @@ package com.example.code
 
 import androidx.compose.runtime.mutableStateListOf
 import com.google.firebase.Firebase
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.firestore
 
 /**
@@ -77,6 +78,40 @@ class LotteryDB {
      */
     fun viewOwnLotteries(owner: User): List<Lottery> {
         return _lotteries.toList().filter { it.ownerID == owner.userID }
+    }
+
+    /**
+     * Finds lotteries an entrant won but has not reserved or declined yet (US 01.04.01, US 01.04.02).
+     * A win counts as reserved once the entrant has a reservation for one of the lottery's
+     * campsites that starts inside the lottery's booking period.
+     * @param entrantID entrant to look up
+     * @param reservations all reservations, used to skip wins already reserved
+     * @return the entrant's unclaimed wins, empty if none
+     */
+    fun viewUnclaimedWins(entrantID: Int, reservations: List<Reservation>): List<Lottery> {
+        return _lotteries.toList().filter { lottery ->
+            val alreadyReserved = reservations.any { res ->
+                val start = res.startDate ?: return@any false
+                res.customerID == entrantID &&
+                        res.campsiteID in lottery.campsiteIDs &&
+                        isDayBetween(start.toDate(), lottery.bookingStart.toDate(), lottery.bookingEnd.toDate())
+            }
+            lottery.status == LotteryStatus.COMPLETE &&
+                    entrantID in lottery.winnerIDs &&
+                    entrantID !in lottery.declinedIDs &&
+                    !alreadyReserved
+        }
+    }
+
+    /**
+     * Records that a winner declined their win (US 01.04.03).
+     * Only adds to declinedIDs, so the rest of the lottery is left as it is.
+     *
+     * @param lottery lottery that was won
+     * @param entrantID winner who declined
+     */
+    fun declineWin(lottery: Lottery, entrantID: Int) {
+        lotteriesRef.document(lottery.lotteryID).update("declinedIDs", FieldValue.arrayUnion(entrantID))
     }
 
     /**

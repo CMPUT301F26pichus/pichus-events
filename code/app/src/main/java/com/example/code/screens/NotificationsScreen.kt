@@ -1,5 +1,6 @@
 package com.example.code.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import java.util.Locale
 @Composable
 fun NotificationsScreen(
     notifications: List<Notification>, // Current user's notifications, newest first
+    onNotificationClick: (Notification) -> Unit = {}, // US 01.04.01: tapping a win opens date picking
     modifier: Modifier = Modifier
 ) {
     val dateFormat = SimpleDateFormat("MMM dd, yyyy h:mm a", Locale.getDefault())
@@ -62,7 +64,7 @@ fun NotificationsScreen(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant
                         ),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().clickable { onNotificationClick(notification) }
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
