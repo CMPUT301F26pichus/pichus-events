@@ -27,6 +27,7 @@ import com.example.code.screens.UpdateCampsiteScreen
 import com.example.code.screens.AdminToolsScreen
 import com.example.code.screens.BrowseProfilesScreen
 import com.example.code.screens.ProfileScreen
+import com.example.code.screens.MessagesScreen
 import com.example.code.ui.theme.PichusTheme
 import com.example.code.components.AppTab
 import com.example.code.components.BottomNavigationBar
@@ -70,6 +71,7 @@ class MainActivity : ComponentActivity() {
                 val notificationService = remember { NotificationService(notificationDB, userDB) }
                 val lotteryService = remember { LotteryService(lotteryDB, reservationDB, notificationService) }
                 val messageDB = remember { MessageDB() }
+                var showMessages by rememberSaveable { mutableStateOf(false) }
                 val cascadeDelete = remember {
                     CascadeDelete(userDB, campsiteDB, reservationDB, waitingListDB, lotteryDB, availabilityDB, imageDB)
                 }
@@ -135,12 +137,14 @@ class MainActivity : ComponentActivity() {
                             isUpdatingCampsite ||
                             isCreatingWaitlist ||
                             (selectedTab == AppTab.SEARCH && isAdminViewingMyCampsites)
-                            || selectedWonLotteryID != null
+                            || selectedWonLotteryID != null ||
+                            showMessages
                 ) {
                     when {
-                        selectedWonLotteryID != null -> {
-                            selectedWonLotteryID = null
-                        }
+                        showMessages -> { showMessages = false }
+
+                        selectedWonLotteryID != null -> { selectedWonLotteryID = null }
+
                         adminPage != null -> {
                             adminPage = when (adminPage) {
                                 AdminPage.MENU -> null
@@ -361,6 +365,17 @@ class MainActivity : ComponentActivity() {
                                                     )
                                                     lotteryService.forceDraw(lottery)
                                                 }
+                                            },
+                                            onMessageEntrant = { reservation, text ->
+                                                messageDB.sendMessage(
+                                                    Message(
+                                                        senderID = currentUser.userID,
+                                                        receiverID = reservation.customerID,
+                                                        content = text,
+                                                        timestamp = Timestamp.now(),
+                                                        campsiteID = campsite.id
+                                                    )
+                                                )
                                             },
                                             modifier = Modifier.padding(innerPadding)
                                         )
@@ -605,7 +620,15 @@ class MainActivity : ComponentActivity() {
                             AppTab.PROFILE -> {
                                 when (adminPage) {
                                     null -> {
-                                        if (editingProfile) {
+                                        if (showMessages) {
+                                            MessagesScreen(
+                                                receivedMessages = messageDB.viewReceivedMessages(currentUser),
+                                                sentMessages = messageDB.viewSentMessages(currentUser),
+                                                users = userDB.users,
+                                                onBack = { showMessages = false },
+                                                modifier = Modifier.padding(innerPadding)
+                                            )
+                                        } else if (editingProfile) {
                                             EditProfileScreen(
                                                 user = currentUser,
                                                 userDB = userDB,
@@ -624,6 +647,7 @@ class MainActivity : ComponentActivity() {
                                                 user = currentUser,
                                                 imageDB = imageDB,
                                                 onEditProfile = { editingProfile = true },
+                                                onMessages = { showMessages = true },
                                                 onAdminTools = { adminPage = AdminPage.MENU },
                                                 onLogout = {
                                                     userDB.updateDeviceID(currentUser, "") // Unlink this phone so someone else can log in
