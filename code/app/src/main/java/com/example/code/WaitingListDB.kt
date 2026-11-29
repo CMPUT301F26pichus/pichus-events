@@ -59,6 +59,25 @@ class WaitingListDB {
     }
 
     /**
+     * Opens or updates a campsite's waiting list for a lottery (US 02.04.06).
+     * Keeps everyone who already joined.
+     *
+     * @param campsiteID campsite whose list is saved
+     * @param capacity most entrants allowed, null means no limit
+     * @param deadline last moment entrants can join
+     */
+    fun saveSettings(campsiteID: String, capacity: Int?, deadline: Timestamp?) {
+        waitingListsRef.document(campsiteID).set(
+            mapOf(
+                "campsiteID" to campsiteID,
+                "capacity" to capacity,
+                "registrationDeadline" to deadline
+            ),
+            SetOptions.merge()
+        )
+    }
+
+    /**
      * Gets a campsite's waiting list from the local copy.
      *
      * @param campsiteID campsite to look up
