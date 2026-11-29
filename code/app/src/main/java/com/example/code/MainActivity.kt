@@ -580,6 +580,11 @@ class MainActivity : ComponentActivity() {
                                     // US 01.03.01, US 01.03.02: shows lottery results and other notifications
                                     NotificationsScreen(
                                         notifications = notificationDB.getNotificationsFor(currentUser.userID),
+                                        // Admin notification views (US 03.08.01)
+                                        isAdmin = isAdmin,
+                                        sentNotifications = notificationDB.getSentNotificationsBy(currentUser.userID),
+                                        allNotifications = notificationDB.getAllNotifications(),
+
                                         onNotificationClick = { notification ->
                                             if (notification.type == NotificationType.LOTTERY_WON) {
                                                 // Notifications don't store which lottery they're about,
