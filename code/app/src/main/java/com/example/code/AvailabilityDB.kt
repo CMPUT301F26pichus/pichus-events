@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateListOf
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.firestore
+import java.util.Calendar
 
 /**
  * Stores all campsite availabilities in FireBase, and allows retrieval, update and addition functionalities
@@ -69,6 +70,27 @@ class AvailabilityDB {
         for (availability in availabilityToModify) {
             availability.dates?.add(timestamp)
             addAvailability(availability)
+        }
+    }
+
+    /**
+     * Adds every day from start to end back to a campsite's availability, after a res is cancelled
+     *
+     * @param campsite campsite getting the days back
+     * @param start first day to add back
+     * @param end last day to add back
+     */
+    fun restoreDates(campsite: Campsite, start: Timestamp, end: Timestamp) {
+        val existingDates = viewCampsiteAvailability(campsite).flatMap { it.dates.orEmpty() }
+        val cal = Calendar.getInstance()
+        cal.time = start.toDate()
+        while (isDayBetween(cal.time, start.toDate(), end.toDate())) {
+            val day = cal.time
+            val alreadyAvailable = existingDates.any { isDayBetween(it.toDate(), day, day) }
+            if (!alreadyAvailable) {
+                addDate(campsite, Timestamp(day))
+            }
+            cal.add(Calendar.DAY_OF_YEAR, 1)
         }
     }
 
