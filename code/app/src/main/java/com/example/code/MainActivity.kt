@@ -390,6 +390,21 @@ class MainActivity : ComponentActivity() {
                                                     )
                                                 )
                                             },
+                                            onRejectReservation = { reservation ->
+                                                reservationDB.cancelReservation(reservation)
+                                                notificationService.send(
+                                                    Notification(
+                                                        message = Message(
+                                                            senderID = NotificationService.SYSTEM_ID,
+                                                            receiverID = reservation.customerID,
+                                                            content = "Your reservation for ${campsite.name} was canceled and you have received a refund.",
+                                                            timestamp = Timestamp.now(),
+                                                            campsiteID = campsite.id
+                                                        ),
+                                                        type = NotificationType.RESERVATION_CANCELLED
+                                                    )
+                                                )
+                                            },
                                             modifier = Modifier.padding(innerPadding)
                                         )
                                     } else {

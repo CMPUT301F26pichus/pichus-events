@@ -71,7 +71,8 @@ fun OwnerCampsiteDetailsScreen(
     users: List<User> = emptyList(),
     onCreateWaitlistClick: () -> Unit = {},
     onDrawLotteryClick: () -> Unit = {},
-    onMessageEntrant: (Reservation, String) -> Unit = { _, _ -> }
+    onMessageEntrant: (Reservation, String) -> Unit = { _, _ -> },
+    onRejectReservation: (Reservation) -> Unit = {}
 ) {
     var selectedReservation by remember { mutableStateOf<Reservation?>(null) }
     var messageText by remember { mutableStateOf("") }
@@ -444,13 +445,25 @@ fun OwnerCampsiteDetailsScreen(
                                 )
                                 Text(text = "$start to $end", style = MaterialTheme.typography.bodyLarge)
 
-                                OutlinedButton(
-                                    onClick = { selectedReservation = res
-                                        messageText = ""
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Text("MESSAGE ENTRANT")
+                                    OutlinedButton(
+                                        onClick = { selectedReservation = res
+                                            messageText = ""
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("MESSAGE")
+                                    }
+                                    Button(
+                                        onClick = { onRejectReservation(res) },
+                                        modifier = Modifier.weight(1f),
+                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                                    ) {
+                                        Text("REJECT")
+                                    }
                                 }
                             }
                         }
