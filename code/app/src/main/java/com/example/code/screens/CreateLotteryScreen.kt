@@ -46,10 +46,10 @@ import com.google.firebase.Timestamp
 import java.util.Date
 
 /**
- * US 02.04.01, US 02.04.02, US 02.04.03, US 02.04.04, US 02.04.05, US 02.04.07, US 02.04.08:
+ * US 02.04.01, US 02.04.02, US 02.04.03, US 02.04.05, US 02.04.07, US 02.04.08:
  * As a campsite owner, I want to create a lottery, select multiple campsites (US 02.04.02),
  * list multiple campsites with other campsite owners (US 02.04.08),
- * set registration period (US 02.04.03), booking period (US 02.04.04), number of winners (US 02.04.05),
+ * set registration period (US 02.04.03), number of winners (US 02.04.05),
  * and optional capacity (US 02.04.07).
  */
 @Composable
@@ -72,7 +72,6 @@ fun CreateLotteryScreen(
     var winnersText by rememberSaveable {
         mutableStateOf(existingLottery?.numWinners?.toString() ?: "1")
     }
-    var bookDaysText by rememberSaveable { mutableStateOf("7") }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(
@@ -191,20 +190,6 @@ fun CreateLotteryScreen(
             )
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Booking Period (Days from now):",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.outline
-            )
-            LotteryPillTextField(
-                value = bookDaysText,
-                onValueChange = { bookDaysText = it.filter { char -> char.isDigit() } },
-                placeholderText = "#",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-            )
-        }
-
         if (errorMessage != null) {
             Text(
                 text = errorMessage!!,
@@ -220,17 +205,16 @@ fun CreateLotteryScreen(
                     return@Button
                 }
                 val regDays = regDaysText.toIntOrNull()
-                val bookDays = bookDaysText.toIntOrNull()
                 val numWinners = winnersText.toIntOrNull()
 
-                if ((regDays == null) || (regDays <= 0) || (bookDays == null) || (bookDays <= 0) || (numWinners == null) || (numWinners <= 0)) {
-                    errorMessage = "Please enter valid positive numbers for periods and winners."
+                if ((regDays == null) || (regDays <= 0) || (numWinners == null) || (numWinners <= 0)) {
+                    errorMessage = "Please enter valid positive numbers for period and winners."
                     return@Button
                 }
 
                 val now = System.currentTimeMillis()
                 val regEndMillis = now + (regDays.toLong() * 24 * 60 * 60 * 1000)
-                val bookEndMillis = regEndMillis + (bookDays.toLong() * 24 * 60 * 60 * 1000)
+                val bookEndMillis = regEndMillis + (7L * 24 * 60 * 60 * 1000)
 
                 val lotteryID = existingLottery?.lotteryID ?: "lottery_${ownerID}_$now"
                 val capacity = capacityText.toIntOrNull()
