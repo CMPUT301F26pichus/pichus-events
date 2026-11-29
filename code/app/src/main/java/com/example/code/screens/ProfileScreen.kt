@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
-import androidx.compose.material3.AlertDialogDefaults.containerColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +24,7 @@ fun ProfileScreen(
     user: User?,
     imageDB: ImageDB,
     onEditProfile: () -> Unit,
+    onMessages: () -> Unit,
     onAdminTools: () -> Unit,
     onLogout: () -> Unit,
     onProfilePictureUploaded: (String) -> Unit,
@@ -74,6 +74,13 @@ fun ProfileScreen(
                 Spacer(Modifier.size(8.dp))
 
                 Text("EDIT PROFILE")
+            }
+
+            OutlinedButton(
+                onClick = onMessages,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("MESSAGES")
             }
 
         } else {

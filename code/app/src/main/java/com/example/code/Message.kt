@@ -17,5 +17,6 @@ import com.google.firebase.Timestamp
 class Message(val senderID: Int = -1,
               val receiverID: Int = -1,
               val content: String = "",
-              val timestamp: Timestamp? = null) // Learned that Timestamp is the best data type to store times from Google, Gemini, "what is the ideal way to store dates in firestore when using kotlin?", 2026-11-02
+              val timestamp: Timestamp? = null, // Learned that Timestamp is the best data type to store times from Google, Gemini, "what is the ideal way to store dates in firestore when using kotlin?", 2026-11-02
+              val campsiteID: String = "")
 
