@@ -3,6 +3,9 @@
 package com.example.code
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.android.gms.tasks.Tasks
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,7 +32,10 @@ class WaitingListDBTest {
 
     @After
     fun cleanUp() {
-        listOf(first, second, third).forEach { waitingListDB.deleteWaitingList(it) }
+        // wait for each delete, or the run can end before it reaches Firestore
+        listOf(first, second, third).forEach {
+            Tasks.await(Firebase.firestore.collection("waitingLists").document(it).delete())
+        }
     }
 
     @Test
