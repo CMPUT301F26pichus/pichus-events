@@ -133,6 +133,11 @@ private fun ProfileInformationCard(user: User) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Shown so users can use to login to existing profile on new phone or after logging out
+            ProfileInformation(
+                label = "User ID",
+                value = user.userID.toString()
+            )
 
             ProfileInformation(
                 label = "Email",

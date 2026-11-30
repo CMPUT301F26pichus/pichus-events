@@ -40,13 +40,20 @@ import com.example.code.screens.PolicyScreen
 import com.example.code.screens.ReservationDetailsScreen
 import com.example.code.screens.ReservationsScreen
 import com.example.code.screens.WelcomeScreen
+import com.example.code.screens.RegisterScreen
+import com.example.code.screens.ExistingProfileScreen
 import com.google.firebase.Timestamp
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
+import androidx.compose.runtime.rememberCoroutineScope
+import com.example.code.components.ImageUtils
 import com.example.code.screens.WinningLotteryScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -127,6 +134,13 @@ class MainActivity : ComponentActivity() {
                 // True while policy screen is open
                 var showPolicy by rememberSaveable { mutableStateOf(false) }
 
+                // For uploading set up profile photo in background (same as profile picture)
+                val scope = rememberCoroutineScope()
+
+                // Which welcome flow screen is open
+                var showRegister by rememberSaveable { mutableStateOf(false) }
+                var showExistingProfile by rememberSaveable { mutableStateOf(false) }
+
                 // See when edit profile screen is open
                 var editingProfile by rememberSaveable { mutableStateOf(false) }
 
@@ -191,17 +205,70 @@ class MainActivity : ComponentActivity() {
                             onBack = { showPolicy = false }, // Back to previous
                             modifier = Modifier.padding(innerPadding)
                         )
-                    }  else if (showWelcome) {
-                        // First screen, user enters ID
-                        WelcomeScreen(
-                            users = userDB.users, // Registered users to check id against
+                    }  else if (showWelcome && showRegister) {
+                        // Get started tapped, new user creates a profile, linked to this phone
+                        RegisterScreen(
+                            onBack = { showRegister = false },
+                            onRegister = { name, email, phone, role, photoUri ->
+                                val newID = userDB.addUser(name, email, phone, role, deviceID)
+
+                                if (newID != null) {
+                                    // Upload picture now that we have ID like in ProfilePicture.kt
+                                    if (photoUri != null) {
+                                        scope.launch {
+                                            try {
+                                                // Compress image in background
+                                                val compressedBytes = withContext(Dispatchers.IO) {
+                                                    ImageUtils.compressImage(this@MainActivity, photoUri)
+                                                }
+
+                                                val imageId = "profile_$newID"
+
+                                                val image = Image(
+                                                    id = imageId,
+                                                    imageData = imageDB.createBlob(compressedBytes),
+                                                    imageType = "PROFILE",
+                                                    userId = newID.toString(),
+                                                    campsiteId = ""
+                                                )
+
+                                                // Save image, then link to new user's profile
+                                                imageDB.addImage(
+                                                    image = image,
+                                                    onSuccess =  { userDB.updateProfilePicture(User(userID = newID), imageId)}
+                                                )
+                                            } catch (exception: Exception) {
+                                                // Profile is still created but just without a picture (can add it later on profile screen)
+                                            }
+                                        }
+                                    }
+                                    UserSession.currentUserId = newID
+                                    showRegister = false
+                                    showWelcome = false // Go into app
+                                }
+                            },
+                            modifier = Modifier
+                        )
+                    } else if (showWelcome && showExistingProfile) {
+                        // Backup: go to existing profile using user ID
+                        ExistingProfileScreen(
+                            users = userDB.users,
+                            onBack = { showExistingProfile = false },
                             onContinue = { id ->
-                                UserSession.currentUserId = id // Remember who user is
+                                UserSession.currentUserId = id // Remember who the user is
                                 userDB.users.find { it.userID == id }?.let { userDB.updateDeviceID(it, deviceID) } // Link this phone
+                                showExistingProfile = false
                                 showWelcome = false // Go into app
                             },
+                            modifier = Modifier
+                        )
+                    } else if (showWelcome) {
+                        // First screen
+                        WelcomeScreen(
+                            onGetStarted = { showRegister = true },
+                            onExistingProfileClick = { showExistingProfile = true },
                             onPolicyClick = { showPolicy = true }, // Opens policy and guidelines screen
-                            modifier = Modifier.padding(innerPadding)
+                            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()) // header goes behind the status bar too
                         )
                     } else {
                         // Look up currently logged-in user profile (or fallback to owner matching UserSession.currentUserId)
