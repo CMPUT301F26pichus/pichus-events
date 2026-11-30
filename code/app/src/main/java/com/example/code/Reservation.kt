@@ -16,6 +16,8 @@ import com.google.firebase.Timestamp
  * @property endDate when the booking ends
  * @property guestCount number of guests that are going to use the campsite
  * @property status one of 'ACTIVE' or 'CANCELLED' to organize reservations
+ * @property rating satisfaction rating provided by entrants
+ * @property agreedToRules confirmation that entrant read and accepted campsite policies
  */
 class Reservation(val customerID: Int = -1,
                   val ownerID: Int = -1,

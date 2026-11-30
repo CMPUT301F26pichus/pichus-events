@@ -13,6 +13,7 @@ import com.google.firebase.Timestamp
  * @property receiverID id of receiver
  * @property content content of the message
  * @property timestamp time that the message was sent
+ * @property campsiteID id of the associated campsite
  */
 class Message(val senderID: Int = -1,
               val receiverID: Int = -1,

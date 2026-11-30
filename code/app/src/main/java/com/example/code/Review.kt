@@ -10,6 +10,7 @@ package com.example.code
  * @property campsiteID ID of the associated campsite
  * @property reviewerID ID of the user posting the review
  * @property content content of the review
+ * @property id unique id generated for the review
  */
 class Review(val campsiteID: String = "",
              val reviewerID: Int = -1,
