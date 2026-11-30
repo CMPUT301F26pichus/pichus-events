@@ -602,7 +602,8 @@ class MainActivity : ComponentActivity() {
                                                     startDate = Timestamp(start),
                                                     endDate = Timestamp(end),
                                                     guestCount = guests,
-                                                    status = "ACTIVE"
+                                                    status = "ACTIVE",
+                                                    agreedToRules = true
                                                 )
                                             )
                                             availabilityDB.viewCampsiteAvailability(campsite)

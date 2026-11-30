@@ -444,6 +444,19 @@ fun OwnerCampsiteDetailsScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(text = "$start to $end", style = MaterialTheme.typography.bodyLarge)
+                                if (res.agreedToRules) {
+                                    Text(
+                                        text = "Confirmed Campsite Rules",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                } else {
+                                    Text(
+                                        text = "Did not confirm Rules",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),

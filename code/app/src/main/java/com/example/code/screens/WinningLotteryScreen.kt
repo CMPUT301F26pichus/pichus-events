@@ -2,6 +2,7 @@ package com.example.code.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -23,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,6 +68,7 @@ fun WinningLotteryScreen(
     var endDate by remember(selectedCampsite?.id) { mutableStateOf<Date?>(null) }
     var guestsText by remember { mutableStateOf("") }
     var showDeclineConfirmation by remember { mutableStateOf(false) }
+    var rulesConfirmed by remember { mutableStateOf(false) }
 
     val availableDays = selectedCampsite?.let {
         availableBookingDays(it.id, lottery, availabilities, reservations)
@@ -168,13 +172,49 @@ fun WinningLotteryScreen(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+
+            if (campsite.policy.isNotBlank()) {
+                Text(text = "Campsite Rules and Policies", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                Text(text = campsite.policy, style = MaterialTheme.typography.bodySmall)
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+            ) {
+                Checkbox(
+                    checked = rulesConfirmed,
+                    onCheckedChange = { rulesConfirmed = it }
+                )
+                Text(
+                    text = "I confirm that I have read and agree to the campsite rules and policies.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
         }
 
         Spacer(Modifier.height(16.dp))
+        
+        if (selectedCampsite != null && (!rangeValid || !guestsValid || !rulesConfirmed)) {
+            val missing = mutableListOf<String>()
+            if (!rangeValid) missing.add("pick valid dates")
+            if (!guestsValid) missing.add("enter valid guests")
+            if (!rulesConfirmed) missing.add("confirm rules")
+            
+            Text(
+                text = "Missing: ${missing.joinToString(", ")}.",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+        }
 
         Button(
             onClick = { onConfirm(selectedCampsite!!, startDate!!, endDate!!, guests!!) },
-            enabled = selectedCampsite != null && rangeValid && guestsValid,
+            enabled = selectedCampsite != null && rangeValid && guestsValid && rulesConfirmed,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("CONFIRM")

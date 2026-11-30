@@ -42,7 +42,17 @@ class ReservationDB {
      * @return Unit
      */
     fun cancelReservation(reservation: Reservation) {
-        val cancelledRes = Reservation(reservation.customerID, reservation.ownerID, reservation.campsiteID, reservation.startDate, reservation.endDate, reservation.guestCount, status = "CANCELLED")
+        val cancelledRes = Reservation(
+            reservation.customerID, 
+            reservation.ownerID, 
+            reservation.campsiteID, 
+            reservation.startDate, 
+            reservation.endDate, 
+            reservation.guestCount, 
+            status = "CANCELLED",
+            rating = reservation.rating,
+            agreedToRules = reservation.agreedToRules
+        )
         reservationsRef.document(reservation.customerID.toString() + "_" + reservation.campsiteID).set(cancelledRes)
     }
 
