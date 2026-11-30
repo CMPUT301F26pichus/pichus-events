@@ -48,7 +48,7 @@ class BookingDatesTest {
 
     @Test
     fun isRangeAvailableCorrectlyReturnsFalse() {
-        testDates.remove(Date(System.currentTimeMillis() + 2 * day))
+        testDates.removeAt(0)
         assertEquals(false, isRangeAvailable(start, end, testDates))
     }
 }
