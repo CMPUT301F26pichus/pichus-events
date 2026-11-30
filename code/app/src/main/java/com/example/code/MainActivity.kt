@@ -711,7 +711,6 @@ class MainActivity : ComponentActivity() {
                                         lottery = wonLottery,
                                         campsites = campsiteDB.campsites.filter { it.id in wonLottery.campsiteIDs },
                                         availabilities = availabilityDB.availabilities,
-                                        reservations = reservationDB.reservations,
                                         onConfirm = { campsite, start, end, guests ->
                                             reservationDB.addReservation(
                                                 Reservation(

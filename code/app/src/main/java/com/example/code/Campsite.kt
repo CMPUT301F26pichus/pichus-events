@@ -25,6 +25,9 @@ import com.journeyapps.barcodescanner.BarcodeEncoder
  * @property policy rules set by the owner of the campsite
  * @property ownerID id of the campsite owner
  * @property tags optional hashtags that the campsite owner wants to add
+ * @property bookingStart start booking date
+ * @property bookingEnd end booking date
+ * @property id unique id generated for the campsite
  */
 class Campsite(
     var name: String = "",
