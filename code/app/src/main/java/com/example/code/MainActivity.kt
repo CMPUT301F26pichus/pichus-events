@@ -494,7 +494,6 @@ class MainActivity : ComponentActivity() {
 
                             AppTab.RESERVATIONS -> {
                                 if (selectedReservationId !=null){
-                                    val currentUser = User("", UserSession.currentUserId, "", 0L, "Entrant")
                                     val allUserReservations = reservationDB.viewActiveReservations(currentUser) +
                                             reservationDB.viewPastReservations(currentUser) +
                                             reservationDB.viewCancelledReservations(currentUser)
@@ -562,6 +561,34 @@ class MainActivity : ComponentActivity() {
                                                     NotificationType.ENTRANT_MESSAGE,
                                                     "New message about ${campsite.name}: $text"
                                                 )
+                                            },
+                                            entrantName = userDB.users.find { it.userID == reservation.customerID }?.name,
+                                            onMessageEntrant = { text ->
+                                                messageDB.sendMessage(
+                                                    Message(
+                                                        senderID = currentUser.userID,
+                                                        receiverID = reservation.customerID,
+                                                        content = text,
+                                                        timestamp = Timestamp.now()
+                                                    )
+                                                )
+                                                notificationService.sendToAll(
+                                                    listOf(reservation.customerID),
+                                                    NotificationType.OWNER_ANNOUNCEMENT,
+                                                    "New message about ${campsite.name}: $text"
+                                                )
+                                            },
+                                            onRejectReservation = {
+                                                reservationDB.cancelReservation(reservation)
+                                                notificationService.sendToAll(
+                                                    listOf(reservation.customerID),
+                                                    NotificationType.RESERVATION_CANCELLED,
+                                                    "Your reservation for ${campsite.name} has been cancelled by the owner."
+                                                )
+                                                if (reservation.startDate != null && reservation.endDate != null) {
+                                                    availabilityDB.restoreDates(campsite, reservation.startDate, reservation.endDate)
+                                                }
+                                                selectedReservationId = null
                                             },
                                             modifier = Modifier.padding(innerPadding)
                                         )
