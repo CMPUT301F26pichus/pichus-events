@@ -44,9 +44,11 @@ import com.example.code.components.CampsiteImageCarousel
 import com.example.code.components.CampsiteMapView
 import com.example.code.Campsite
 import com.example.code.ImageDB
+import com.example.code.Lottery
 import com.example.code.Reservation
 import com.example.code.Review
 import com.example.code.User
+import com.example.code.WaitingList
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -59,8 +61,9 @@ import java.util.Locale
  * 5. Price
  * 6. Description / amenities
  * 7. Booking period
- * 8. Tags
- * 9. Rules/policies
+ * 8. Registration period
+ * 9. Tags
+ * 10. Rules/policies
  *
  * Outstanding Issues: N/A
  */
@@ -73,6 +76,8 @@ fun CampsiteDetailsScreen(
     imageDB: ImageDB? = null,
     isOnWaitingList: Boolean = false,
     isWaitlistOpen: Boolean,
+    lottery: Lottery? = null,
+    waitingList: WaitingList? = null,
     onJoinLottery: () -> Boolean = {true},
     onLeaveWaitlist: () -> Boolean = {true},
     isAdmin: Boolean = false,
@@ -134,6 +139,21 @@ fun CampsiteDetailsScreen(
             val endStr = dateFormat.format(campsite.bookingEnd!!.toDate())
             Text(text = "Booking Period: $startStr - $endStr", style = MaterialTheme.typography.bodyLarge)
         }
+
+        val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy", Locale.getDefault()) }
+        val regPeriodText = when {
+            lottery != null -> {
+                val startStr = dateFormat.format(lottery.registrationStart.toDate())
+                val endStr = dateFormat.format(lottery.registrationEnd.toDate())
+                "$startStr - $endStr"
+            }
+            waitingList?.registrationDeadline != null -> {
+                val endStr = dateFormat.format(waitingList.registrationDeadline!!.toDate())
+                "Until $endStr"
+            }
+            else -> "Not specified"
+        }
+        Text(text = "Registration Period: $regPeriodText", style = MaterialTheme.typography.bodyLarge)
 
         Text(text = "Rules: ${campsite.policy}", style = MaterialTheme.typography.bodyMedium)
 

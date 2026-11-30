@@ -159,6 +159,15 @@ fun OwnerCampsiteDetailsScreen(
                         "Not specified"
                     }
                 )
+                val regPeriodText = when {
+                    lottery != null -> "${formatDate(lottery.registrationStart)} - ${formatDate(lottery.registrationEnd)}"
+                    waitingList?.registrationDeadline != null -> "Until ${formatDate(waitingList.registrationDeadline)}"
+                    else -> "Not specified"
+                }
+                DetailRow(
+                    label = "Registration Period",
+                    value = regPeriodText
+                )
 
                 if (campsite.tags.isNotBlank()) {
                     val tagList = campsite.tags.split(",", " ").map { it.trim() }.filter { it.isNotBlank() }
@@ -254,6 +263,14 @@ fun OwnerCampsiteDetailsScreen(
                     DetailRow(
                         label = "Capacity",
                         value = waitingList.capacity?.toString() ?: "Unlimited"
+                    )
+                    DetailRow(
+                        label = "Registration Period",
+                        value = when {
+                            lottery != null -> "${formatDate(lottery.registrationStart)} - ${formatDate(lottery.registrationEnd)}"
+                            waitingList.registrationDeadline != null -> "Until ${formatDate(waitingList.registrationDeadline)}"
+                            else -> "Not specified"
+                        }
                     )
                     DetailRow(
                         label = "Registration Deadline",
