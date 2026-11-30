@@ -82,24 +82,16 @@ class LotteryDB {
 
     /**
      * Finds lotteries an entrant won but has not reserved or declined yet (US 01.04.01, US 01.04.02).
-     * A win counts as reserved once the entrant has a reservation for one of the lottery's
-     * campsites that starts inside the lottery's booking period.
+     *
      * @param entrantID entrant to look up
-     * @param reservations all reservations, used to skip wins already reserved
      * @return the entrant's unclaimed wins, empty if none
      */
-    fun viewUnclaimedWins(entrantID: Int, reservations: List<Reservation>): List<Lottery> {
+    fun viewUnclaimedWins(entrantID: Int): List<Lottery> {
         return _lotteries.toList().filter { lottery ->
-            val alreadyReserved = reservations.any { res ->
-                val start = res.startDate ?: return@any false
-                res.customerID == entrantID &&
-                        res.campsiteID in lottery.campsiteIDs &&
-                        isDayBetween(start.toDate(), lottery.bookingStart.toDate(), lottery.bookingEnd.toDate())
-            }
             lottery.status == LotteryStatus.COMPLETE &&
                     entrantID in lottery.winnerIDs &&
                     entrantID !in lottery.declinedIDs &&
-                    !alreadyReserved
+                    entrantID !in lottery.claimedIDs
         }
     }
 
@@ -112,6 +104,17 @@ class LotteryDB {
      */
     fun declineWin(lottery: Lottery, entrantID: Int) {
         lotteriesRef.document(lottery.lotteryID).update("declinedIDs", FieldValue.arrayUnion(entrantID))
+    }
+
+    /**
+     * Records that a winner reserved a campsite from this lottery, so the win can't be used again (US 01.04.01).
+     * Only adds to claimedIDs, so the rest of the lottery is left as it is.
+     *
+     * @param lottery lottery that was won
+     * @param entrantID winner who reserved
+     */
+    fun claimWin(lottery: Lottery, entrantID: Int) {
+        lotteriesRef.document(lottery.lotteryID).update("claimedIDs", FieldValue.arrayUnion(entrantID))
     }
 
     /**

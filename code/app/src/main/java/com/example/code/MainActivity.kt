@@ -636,7 +636,7 @@ class MainActivity : ComponentActivity() {
 
                             AppTab.NOTIFICATIONS -> {
                                 // US 01.04.01, US 01.04.02: wins the entrant still needs to reserve or decline
-                                val unclaimedWins = lotteryDB.viewUnclaimedWins(currentUser.userID, reservationDB.reservations)
+                                val unclaimedWins = lotteryDB.viewUnclaimedWins(currentUser.userID)
                                 val wonLottery = unclaimedWins.find { it.lotteryID == selectedWonLotteryID }
 
                                 if (wonLottery != null) {
@@ -658,6 +658,7 @@ class MainActivity : ComponentActivity() {
                                                     agreedToRules = true
                                                 )
                                             )
+                                            lotteryDB.claimWin(wonLottery, currentUser.userID) // So this win can't be used to reserve again
 
                                             // Send reservation details and confirmation to entrant
                                             // campsiteID is saved so tapping notification can open this reservation for details
