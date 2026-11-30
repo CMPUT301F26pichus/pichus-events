@@ -105,6 +105,36 @@ class AvailabilityDB {
     }
 
     /**
+     * Populates and saves daily availability timestamps for a campsite based on its bookingStart and bookingEnd.
+     *
+     * @param campsite campsite to populate availability for
+     */
+    fun saveCampsiteAvailability(campsite: Campsite) {
+        val start = campsite.bookingStart ?: return
+        val end = campsite.bookingEnd ?: return
+
+        val dates = mutableListOf<Timestamp>()
+        val cal = Calendar.getInstance()
+        cal.time = start.toDate()
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+
+        val endCal = Calendar.getInstance()
+        endCal.time = end.toDate()
+
+        while (cal.timeInMillis <= endCal.timeInMillis) {
+            dates.add(Timestamp(cal.time))
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+
+        if (dates.isNotEmpty()) {
+            addAvailability(Availability(campsiteID = campsite.id, dates = dates))
+        }
+    }
+
+    /**
      * Updates local _availabilities list
      */
     init {

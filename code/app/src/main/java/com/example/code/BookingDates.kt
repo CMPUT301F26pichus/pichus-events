@@ -37,20 +37,41 @@ fun isDayBetween(date: Date, start: Date, end: Date): Boolean {
  * @param lottery lottery that was won, for its booking period
  * @param availabilities all campsite availabilities
  * @param reservations all reservations
+ * @param campsite optional Campsite object to fall back on its bookingStart/bookingEnd if availabilities is empty
  * @return bookable days, earliest first, no duplicates
  */
 fun availableBookingDays(
     campsiteID: String,
     lottery: Lottery,
     availabilities: List<Availability>,
-    reservations: List<Reservation>
+    reservations: List<Reservation>,
+    campsite: Campsite? = null
 ): List<Date> {
     val activeReservations = reservations.filter { it.campsiteID == campsiteID && it.status == "ACTIVE" }
 
-    return availabilities
+    var configuredDates = availabilities
         .filter { it.campsiteID == campsiteID }
         .flatMap { it.dates.orEmpty() }
         .map { it.toDate() }
+
+    if (configuredDates.isEmpty() && campsite?.bookingStart != null && campsite.bookingEnd != null) {
+        val days = mutableListOf<Date>()
+        val startCal = Calendar.getInstance().apply {
+            time = campsite.bookingStart!!.toDate()
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val endCal = Calendar.getInstance().apply { time = campsite.bookingEnd!!.toDate() }
+        while (startCal.timeInMillis <= endCal.timeInMillis) {
+            days.add(startCal.time)
+            startCal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        configuredDates = days
+    }
+
+    return configuredDates
         .filter { date ->
             val inBookingPeriod = isDayBetween(date, lottery.bookingStart.toDate(), lottery.bookingEnd.toDate())
             val alreadyBooked = activeReservations.any { res ->

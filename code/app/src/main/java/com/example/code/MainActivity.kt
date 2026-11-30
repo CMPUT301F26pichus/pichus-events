@@ -240,7 +240,10 @@ class MainActivity : ComponentActivity() {
                                         onCampsiteRegistered = { newCampsite ->
                                             campsiteDB.addCampsite(
                                                 campsite = newCampsite,
-                                                onSuccess = { isRegisteringCampsite = false },
+                                                onSuccess = {
+                                                    availabilityDB.saveCampsiteAvailability(newCampsite)
+                                                    isRegisteringCampsite = false
+                                                },
                                                 onFailure = { exception ->
                                                     Toast.makeText(
                                                         this@MainActivity,
@@ -259,6 +262,7 @@ class MainActivity : ComponentActivity() {
                                         imageDB = imageDB,
                                         onCampsiteUpdated = { updatedCampsite ->
                                             campsiteDB.addCampsite(updatedCampsite)
+                                            availabilityDB.saveCampsiteAvailability(updatedCampsite)
                                             isUpdatingCampsite = false
                                             selectedCampsite = null
                                         },
