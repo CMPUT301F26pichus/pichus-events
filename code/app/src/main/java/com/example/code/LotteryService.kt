@@ -47,9 +47,9 @@ class LotteryService(
         val losers = lottery.waitingList.entrantIDs.filter { it !in winners }
         lotteryDB.updateLottery(lottery)
         notificationService.sendToAll(winners, NotificationType.LOTTERY_WON,
-            "You won the lottery! Pick your dates in Reservations.")
+            "You won the lottery! Tap here to pick your campsite and dates.", lottery.lotteryID)
         notificationService.sendToAll(losers, NotificationType.LOTTERY_LOST,
-            "You were not picked in the lottery this time.")
+            "You were not picked in the lottery this time.", lottery.lotteryID)
     }
 
     /**
@@ -65,8 +65,8 @@ class LotteryService(
         val losers = lottery.waitingList.entrantIDs.filter { it !in winners }
         lotteryDB.updateLottery(lottery)
         notificationService.sendToAll(winners, NotificationType.LOTTERY_WON,
-            "You won the lottery! Pick your dates in Reservations.")
+            "You won the lottery! Tap here to pick your campsite and dates.", lottery.lotteryID)
         notificationService.sendToAll(losers, NotificationType.LOTTERY_LOST,
-            "You were not picked in the lottery this time.")
+            "You were not picked in the lottery this time.", lottery.lotteryID)
     }
 }

@@ -61,6 +61,13 @@ class NotificationServiceTest {
     }
 
     @Test
+    fun sendToAllSavesLotteryID() {
+        service.sendToAll(listOf(first), NotificationType.LOTTERY_WON, "You won", lotteryID = "lottery123")
+        waitUntil { notificationsFor(first).isNotEmpty() }
+        assertEquals("lottery123", notificationsFor(first).single().lotteryID)
+    }
+
+    @Test
     fun optedOutUserGetsNothing() {
         Firebase.firestore.collection("users").document(first.toString())
             .set(User(name = "Quiet", userID = first, role = "Entrant", notificationsEnabled = false))
