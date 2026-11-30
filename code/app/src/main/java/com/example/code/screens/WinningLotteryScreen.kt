@@ -245,7 +245,12 @@ fun WinningLotteryScreen(
                 Button(onClick = {
                     showDeclineConfirmation = false
                     onDecline()
-                }) {
+                },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiary,
+                        contentColor = MaterialTheme.colorScheme.onTertiary
+                    )
+                ) {
                     Text("DECLINE")
                 }
             },

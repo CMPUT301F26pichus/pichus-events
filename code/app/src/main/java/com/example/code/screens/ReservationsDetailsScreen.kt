@@ -1,5 +1,8 @@
 package com.example.code.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,10 +18,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.code.Campsite
 import com.example.code.Reservation
+import com.example.code.reservationToCsv
 import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -49,6 +54,18 @@ fun ReservationDetailsScreen(
     var showMessageDialog by remember { mutableStateOf(false) }
     var messageText by remember { mutableStateOf("") }
     var messageSent by remember { mutableStateOf(false) }
+    var showCancelDialog by remember { mutableStateOf(false) } // "are you sure" before cancellation
+    val context = LocalContext.current
+    val csvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) { //null if user backs out
+            context.contentResolver.openOutputStream(uri)?.use { stream ->
+                stream.write(reservationToCsv(reservation, campsite).toByteArray())
+            }
+            Toast.makeText(context, "CSV Saved!", Toast.LENGTH_SHORT).show()
+        }
+    }
 
 
     Scaffold(
@@ -80,7 +97,18 @@ fun ReservationDetailsScreen(
                 Text(text = "Entrant: $entrantName", style = MaterialTheme.typography.bodyLarge)
             }
 
+            // Download a copy of the reservation confirmation or cancellation
+            if (userRole == "Entrant") {
+                Button(
+                    onClick = { csvLauncher.launch("${campsite.name}_${reservation.status.lowercase()}.csv") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("DOWNLOAD CSV")
+                }
+            }
+
             if (reservation.status == "CANCELLED") {
+
                 Text(
                     text = "CANCELLED",
                     color = MaterialTheme.colorScheme.error,
@@ -101,7 +129,7 @@ fun ReservationDetailsScreen(
 
                     Spacer(modifier = Modifier.weight(1f))
                     Button(
-                        onClick = onCancelReservation,
+                        onClick = { showCancelDialog = true },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.tertiary,
@@ -121,7 +149,9 @@ fun ReservationDetailsScreen(
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
@@ -154,7 +184,9 @@ fun ReservationDetailsScreen(
                     var hasRated by remember { mutableStateOf(reservation.rating > 0) }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp),
                         horizontalArrangement = Arrangement.Center
                     ) {
                         for (i in 1..5) {
@@ -222,6 +254,40 @@ fun ReservationDetailsScreen(
             }
         }
     }
+
+    // Popup to ask before cancelling reservation since it can't be undone
+    if (showCancelDialog) {
+        AlertDialog(
+            onDismissRequest = { showCancelDialog = false },
+            title = { Text("Cancel Reservation?") },
+            text = { Text("Are you sure you want to cancel your reservation at ${campsite.name}?")},
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showCancelDialog = false
+                        onCancelReservation()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiary,
+                        contentColor = MaterialTheme.colorScheme.onTertiary
+                    )
+                ) {
+                    Text("YES, CANCEL")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showCancelDialog = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                ) {
+                    Text("KEEP IT")
+                }
+            }
+
+        )
+    }
+    // Popup to write a message to the campsite owner
+
     if (showMessageDialog) {
         AlertDialog(
             onDismissRequest = { showMessageDialog = false },
