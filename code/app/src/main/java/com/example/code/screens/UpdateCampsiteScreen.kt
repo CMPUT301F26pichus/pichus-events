@@ -92,6 +92,7 @@ fun UpdateCampsiteScreen(
     var location by rememberSaveable { mutableStateOf(campsite.locationName) }
     var description by rememberSaveable { mutableStateOf(campsite.policy) }
     var occupancyText by rememberSaveable { mutableStateOf(if (campsite.occupancy > 0) campsite.occupancy.toString() else "") }
+    var priceText by rememberSaveable { mutableStateOf(if (campsite.price >= 0.0) campsite.price.toString() else "") }
     var tags by rememberSaveable { mutableStateOf(campsite.tags) }
     var latText by rememberSaveable { mutableStateOf(campsite.location?.latitude?.toString() ?: "") }
     var lonText by rememberSaveable { mutableStateOf(campsite.location?.longitude?.toString() ?: "") }
@@ -164,6 +165,13 @@ fun UpdateCampsiteScreen(
             onValueChange = { occupancyText = it.filter { char -> char.isDigit() } },
             placeholderText = "Max Occupancy: #",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        )
+
+        UpdatePillTextField(
+            value = priceText,
+            onValueChange = { priceText = it },
+            placeholderText = "Price per night ($)",
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
         )
 
         UpdatePillTextField(
@@ -456,6 +464,12 @@ fun UpdateCampsiteScreen(
                     return@Button
                 }
 
+                val price = priceText.toDoubleOrNull()
+                if (price == null || price < 0.0) {
+                    errorMessage = "Please enter a valid price."
+                    return@Button
+                }
+
                 if (bookingEndMillis <= bookingStartMillis) {
                     errorMessage = "Booking end time must be after booking start time."
                     return@Button
@@ -494,6 +508,7 @@ fun UpdateCampsiteScreen(
 
                         campsite.locationName = location.trim()
                         campsite.occupancy = occupancy
+                        campsite.price = price
                         campsite.policy = description.trim()
                         campsite.tags = tags.trim()
                         campsite.location = geoPoint

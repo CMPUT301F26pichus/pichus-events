@@ -100,7 +100,7 @@ class CampsiteDB {
      * @return Unit
      */
     fun updatePrice(newPrice: String, campsite: Campsite) {
-        if (newPrice.toDoubleOrNull() != null && newPrice.toDouble() > 0.0) {
+        if (newPrice.toDoubleOrNull() != null && newPrice.toDouble() >= 0.0) {
             campsite.price = newPrice.toDouble()
             addCampsite(campsite) // updates the price
         }
