@@ -71,7 +71,7 @@ fun WinningLotteryScreen(
     var rulesConfirmed by remember { mutableStateOf(false) }
 
     val availableDays = selectedCampsite?.let {
-        availableBookingDays(it.id, lottery, availabilities, reservations, campsite = it)
+        availableBookingDays(it.id, lottery, availabilities, reservations)
     } ?: emptyList()
     val guests = guestsText.toIntOrNull()
     val guestsValid = guests != null && guests in 1..(selectedCampsite?.occupancy ?: 0)
