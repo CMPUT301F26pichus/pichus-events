@@ -35,18 +35,13 @@ fun isDayBetween(date: Date, start: Date, end: Date): Boolean {
  * inside the lottery's booking period, that are not taken by an active reservation.
  *
  * @param campsiteID campsite to check
- * @param lottery lottery that was won, for its booking period
  * @param availabilities all campsite availabilities
- * @param reservations all reservations
  * @return bookable days, earliest first, no duplicates
  */
 fun availableBookingDays(
     campsiteID: String,
-    lottery: Lottery,
     availabilities: List<Availability>,
-    reservations: List<Reservation>
 ): List<Date> {
-    val activeReservations = reservations.filter { it.campsiteID == campsiteID && it.status == "ACTIVE" }
 
     return availabilities
         .filter { it.campsiteID == campsiteID }
