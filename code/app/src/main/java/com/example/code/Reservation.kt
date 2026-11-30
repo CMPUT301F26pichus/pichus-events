@@ -24,4 +24,5 @@ class Reservation(val customerID: Int = -1,
                   val endDate: Timestamp? = null,
                   var guestCount: Int = -1,
                   var status: String = "ACTIVE",
-                  var rating: Int = 0)
+                  var rating: Int = 0,
+                  var agreedToRules: Boolean = false)
