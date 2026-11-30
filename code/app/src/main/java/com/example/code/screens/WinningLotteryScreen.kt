@@ -68,7 +68,6 @@ fun WinningLotteryScreen(
     lottery: Lottery, // Lottery that was won
     campsites: List<Campsite>, // Campsites in this lottery
     availabilities: List<Availability>,
-    reservations: List<Reservation>,
     onConfirm: (campsite: Campsite, start: Date, end: Date, guests: Int) -> Unit,
     onDecline: () -> Unit,
     onBack: () -> Unit,

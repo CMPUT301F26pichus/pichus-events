@@ -15,6 +15,7 @@ package com.example.code
  * @property role used to display the correct views and allow the user to perform the relevant operations
  * @property deviceID android ID used to identify user
  * @property notificationsEnabled false if the user opted out of notifications (US 01.10.01)
+ * @property profilePictureId id linked to user's profile picture
  *
  */
 class User(
