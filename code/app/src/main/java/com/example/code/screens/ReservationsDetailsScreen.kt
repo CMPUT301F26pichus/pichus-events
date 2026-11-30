@@ -99,7 +99,7 @@ fun ReservationDetailsScreen(
             }
 
             // Download a copy of the reservation confirmation or cancellation
-            if (userRole == "Entrant") {
+            if (userRole == "Entrant" || userRole == "Admin") {
                 Button(
                     onClick = { csvLauncher.launch("${campsite.name}_${reservation.status.lowercase()}.csv") },
                     modifier = Modifier.fillMaxWidth()
@@ -117,7 +117,7 @@ fun ReservationDetailsScreen(
                     modifier = Modifier.padding(top = 16.dp)
                 )
             } else if (reservation.status == "ACTIVE" && reservation.endDate != null && reservation.endDate >= Timestamp.now()) {
-                if (userRole == "Entrant") {
+                if (userRole == "Entrant" || userRole == "Admin") {
                     Button(
                         onClick = { showMessageDialog = true },
                         modifier = Modifier.fillMaxWidth()
@@ -178,7 +178,7 @@ fun ReservationDetailsScreen(
                     }
                 }
             } else {
-                if (userRole == "Entrant") {
+                if (userRole == "Entrant" || userRole == "Admin") {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
                     var currentRating by remember { mutableIntStateOf(reservation.rating) }
