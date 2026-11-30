@@ -52,15 +52,6 @@ fun availableBookingDays(
         .filter { it.campsiteID == campsiteID }
         .flatMap { it.dates.orEmpty() }
         .map { it.toDate() }
-        .filter { date ->
-            val inBookingPeriod = isDayBetween(date, lottery.bookingStart.toDate(), lottery.bookingEnd.toDate())
-            val alreadyBooked = activeReservations.any { res ->
-                val start = res.startDate ?: return@any false
-                val end = res.endDate ?: return@any false
-                isDayBetween(date, start.toDate(), end.toDate())
-            }
-            inBookingPeriod && !alreadyBooked
-        }
         .distinctBy { dayKey(it) }
         .sorted()
 }
