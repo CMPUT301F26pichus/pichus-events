@@ -18,6 +18,7 @@ import com.example.code.ImageDB
 
 /**
  * Displays an optional campsite image retrieved from Firestore.
+ * Outstanding Issues: N/A
  */
 @Composable
 fun CampsiteImage(

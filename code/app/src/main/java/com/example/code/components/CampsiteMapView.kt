@@ -17,6 +17,7 @@ import org.osmdroid.views.overlay.Marker
 
 /**
  * Open-source map viewer component using osmdroid displaying a marker at the specified latitude and longitude.
+ * Outstanding Issues: N/A
  */
 @Composable
 fun CampsiteMapView(

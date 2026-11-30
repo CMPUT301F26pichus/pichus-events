@@ -61,6 +61,8 @@ import java.util.Locale
  * 7. Booking period
  * 8. Tags
  * 9. Rules/policies
+ *
+ * Outstanding Issues: N/A
  */
 
 @Composable

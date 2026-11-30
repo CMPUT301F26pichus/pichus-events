@@ -71,6 +71,10 @@ import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/** Display used by campsite owners to register campsites with all
+ * the needed information.
+ * Outstanding Issues: N/A
+ */
 @Composable
 fun RegisterCampsiteScreen(
     currentUserId: Int,

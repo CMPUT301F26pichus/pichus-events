@@ -74,6 +74,9 @@ import java.util.UUID
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+/** Used to display the screen used by campsite owners to update their campsite listing.
+ * Outstanding Issues: N/A
+ */
 @Composable
 fun UpdateCampsiteScreen(
     campsite: Campsite,

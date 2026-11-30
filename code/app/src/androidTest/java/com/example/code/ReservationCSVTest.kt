@@ -1,4 +1,4 @@
-// Instrumented tests for .CSV file generated for a reservation. Run on the emulator.
+// Instrumented tests for the .CSV file generated for a reservation. Run on the emulator.
 // Outstanding Issues: N/A
 
 package com.example.code

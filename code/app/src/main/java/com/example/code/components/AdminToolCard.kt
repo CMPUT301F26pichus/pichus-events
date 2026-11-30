@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Reusable card representing one admin tool.
+ * Outstanding Issues: N/A
  */
 @Composable
 fun AdminToolCard(

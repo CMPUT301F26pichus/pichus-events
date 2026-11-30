@@ -4,7 +4,9 @@ import com.example.code.Campsite
 import com.google.firebase.Timestamp
 import java.util.Date
 
-// Temporary placeholder campsites until Firestore is figured out, now used for screen previews
+/** Temporary placeholder campsites until Firestore is figured out, now used for screen previews
+ *  Outstanding Issues: N/A
+ */
 
 object SampleCampsites {
     fun all(): List<Campsite> = listOf(

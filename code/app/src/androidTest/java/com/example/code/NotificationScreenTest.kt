@@ -10,10 +10,10 @@ import com.google.firebase.Timestamp
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-// Outstanding Issues: N/A
 
 /**
  * UI tests for the notifications screen (US 01.03.01, US 01.03.02).
+ * Outstanding Issues: N/A
  */
 @RunWith(AndroidJUnit4::class)
 class NotificationsScreenTest {

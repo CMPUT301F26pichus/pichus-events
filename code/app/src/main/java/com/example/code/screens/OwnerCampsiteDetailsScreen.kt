@@ -57,6 +57,7 @@ import androidx.compose.runtime.setValue
  * US 02.06.01: As a campsite owner, I want to view currently booked dates.
  * US 02.04.03, 02.04.07: As a campsite owner, I want to set a registration period & capacity for my waitlist.
  * US 02.09.01: As a campsite owner, I want to view a list of entrants who have joined the waitlist.
+ * Outstanding Issues: N/A
  */
 @Composable
 fun OwnerCampsiteDetailsScreen(
