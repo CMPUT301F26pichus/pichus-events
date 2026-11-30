@@ -32,6 +32,8 @@ import com.example.code.ImageDB
 /**
  * Allows an administrator to browse all user profiles.
  *
+ * Outstanding Issues: N/A
+ *
  * @param users List of users retrieved from UserDB
  */
 @Composable

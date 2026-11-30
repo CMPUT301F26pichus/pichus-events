@@ -36,6 +36,7 @@ import com.example.code.ui.theme.PichusTheme
  * 3. Rating
  * 4. Max occupancy
  * Tapping it will open up the campsite's details (US 01.01.05)
+ * Outstanding Issues: N/A
  */
 
 @Composable

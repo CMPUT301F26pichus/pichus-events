@@ -29,6 +29,9 @@ import com.example.code.components.BackButton
 import java.text.SimpleDateFormat
 import java.util.Locale
 
+/** Shows all messages (sent, received)
+ *  Outstanding Issues: N/A
+ */
 @Composable
 fun MessagesScreen(
     receivedMessages: List<Message>,

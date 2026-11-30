@@ -32,6 +32,8 @@ import com.example.code.components.CampsiteImageCard
  * Allows an administrator to browse uploaded campsite images
  * and remove images when necessary.
  *
+ * Outstanding Issues: N/A
+ *
  * @param images List of images retrieved from ImageDB
  * @param onBack Returns to the previous screen
  * @param onDeleteImage Deletes the selected image

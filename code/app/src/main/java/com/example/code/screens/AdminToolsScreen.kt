@@ -28,6 +28,7 @@ import com.example.code.ui.theme.PichusTheme
  * Menu containing the tools available to an administrator.
  *
  * Navigation is handled by MainActivity through the callbacks.
+ * Outstanding Issues: N/A
  */
 @Composable
 fun AdminToolsScreen(

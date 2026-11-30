@@ -26,6 +26,7 @@ import com.example.code.Image as CampsiteImage
 
 /**
  * Displays a campsite image and its associated information.
+ * Outstanding Issues: N/A
  */
 @Composable
 fun CampsiteImageCard(

@@ -51,6 +51,8 @@ import java.util.Date
  * list multiple campsites with other campsite owners (US 02.04.08),
  * set registration period (US 02.04.03), number of winners (US 02.04.05),
  * and optional capacity (US 02.04.07).
+ *
+ * Outstanding Issues: N/A
  */
 @Composable
 fun CreateLotteryScreen(

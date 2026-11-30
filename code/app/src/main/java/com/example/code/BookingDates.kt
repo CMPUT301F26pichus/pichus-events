@@ -5,7 +5,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-/*
+/**
  * Helpers for working out which dates a lottery winner can book (US 01.04.01).
  * Outstanding Issues: N/A
  */

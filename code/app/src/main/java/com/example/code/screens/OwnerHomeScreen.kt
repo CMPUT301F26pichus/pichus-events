@@ -40,6 +40,7 @@ import com.example.code.ui.theme.DeepSage
 
 /**
  * Owner home screen. Owners can view all their campsites (US 02.03.01) and register new ones (US 02.01.01).
+ * Outstanding Issues: N/A
  */
 
 @Composable

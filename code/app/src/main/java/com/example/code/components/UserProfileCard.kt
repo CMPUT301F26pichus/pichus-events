@@ -23,6 +23,7 @@ import com.example.code.User
 
 /**
  * Displays the information and profile picture belonging to one user.
+ * Outstanding Issues: N/A
  */
 @Composable
 fun UserProfileCard(

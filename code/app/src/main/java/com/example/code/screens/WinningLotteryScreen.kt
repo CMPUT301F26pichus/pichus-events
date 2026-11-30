@@ -45,6 +45,7 @@ import java.util.Locale
  * Winning lottery screen. A winner chooses a campsite if the lottery had more than one (US 01.04.02),
  * sees the available dates (US 01.04.01), and picks a start date, end date and number of guests.
  * They can also decline the win (US 01.04.03).
+ * Outstanding Issues: N/A
  */
 @Composable
 fun WinningLotteryScreen(

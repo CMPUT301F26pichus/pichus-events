@@ -64,6 +64,8 @@ import kotlin.math.roundToInt
  * filter by location, date, and number of guests (US 01.01.02),
  * and see the list of campsites (US 01.01.03)
  * and scan a campsite's QR code to view its details (US 01.12.01)
+ *
+ * Outstanding Issues: N/A
  */
 
 @Composable
