@@ -3,6 +3,7 @@ package com.example.code
 /**
  * Cleans up everything tied to a campsite or a profile, then deletes it.
  *
+ * Outstanding Issues: N/A
  * Campsite: active reservations cancelled, taken out of its lottery (its waiting list goes too),
  * availability and images deleted.
  * Profile: removed from every waiting list, active reservations cancelled (as guest or owner),

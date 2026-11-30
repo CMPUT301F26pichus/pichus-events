@@ -1,5 +1,6 @@
 // Instrumented tests for LotteryDB against Firestore. Run on the emulator.
 // Each test uses a fake owner ID and deletes the lottery it made.
+// Outstanding Issues: N/A
 package com.example.code
 
 import androidx.test.ext.junit.runners.AndroidJUnit4

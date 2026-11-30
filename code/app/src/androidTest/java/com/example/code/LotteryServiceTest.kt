@@ -1,5 +1,6 @@
 // Instrumented tests for LotteryService against Firestore. Run on the emulator.
 // Each test uses fake entrant IDs and deletes the lottery and notifications it made.
+// Outstanding Issues: N/A
 package com.example.code
 
 import androidx.test.ext.junit.runners.AndroidJUnit4

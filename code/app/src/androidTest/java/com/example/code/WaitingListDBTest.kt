@@ -1,5 +1,6 @@
 // Instrumented tests for WaitingListDB against Firestore. Run on the emulator.
 // Each test uses fake campsite and entrant IDs and deletes the lists it made.
+// Outstanding Issues: N/A
 package com.example.code
 
 import androidx.test.ext.junit.runners.AndroidJUnit4

@@ -1,5 +1,6 @@
 // Instrumented tests for AvailabilityDB against Firestore. Run on the emulator.
 // Uses a fake owner id and campsite to make an availability and deletes every availability it adds.
+// Outstanding Issues: N/A
 
 package com.example.code
 
