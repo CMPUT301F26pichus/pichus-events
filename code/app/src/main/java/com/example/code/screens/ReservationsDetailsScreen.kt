@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.code.Campsite
 import com.example.code.Reservation
 import com.example.code.reservationToCsv
+import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -41,7 +42,10 @@ fun ReservationDetailsScreen(
     onRate: (Int)->Unit,
     existingReview: String? = null,
     onPostReview: (String) -> Unit = {},
-    onMessageOwner: (String) -> Unit = {}, // sends message to campsite owner
+    onMessageOwner: (String) -> Unit = {},
+    entrantName: String? = null,
+    onMessageEntrant: (String) -> Unit = {},
+    onRejectReservation: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
@@ -80,7 +84,7 @@ fun ReservationDetailsScreen(
             modifier = modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 0.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -89,17 +93,12 @@ fun ReservationDetailsScreen(
             Text(text = "Confirmed Dates:\n$startString - $endString")
             Text(text = "Details:\n${campsite.policy}")
 
+            if (userRole.equals("Campsite Owner", ignoreCase = true) && entrantName != null) {
+                Text(text = "Entrant: $entrantName", style = MaterialTheme.typography.bodyLarge)
+            }
+
+            // Download a copy of the reservation confirmation or cancellation
             if (userRole == "Entrant") {
-                Button(
-                    onClick = { showMessageDialog = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("MESSAGE OWNER")
-                }
-                if (messageSent) {
-                    Text("Message sent!", style = MaterialTheme.typography.bodyMedium)
-                }
-                // Download a copy of this reservation or cancellation
                 Button(
                     onClick = { csvLauncher.launch("${campsite.name}_${reservation.status.lowercase()}.csv") },
                     modifier = Modifier.fillMaxWidth()
@@ -108,27 +107,76 @@ fun ReservationDetailsScreen(
                 }
             }
 
-            if (reservation.status == "ACTIVE" && reservation.endDate != null && reservation.endDate >= com.google.firebase.Timestamp.now()) {
-                Spacer(modifier = Modifier.weight(1f))
-                Button(
-                    onClick = { showCancelDialog = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiary,
-                        contentColor = MaterialTheme.colorScheme.onTertiary)
-                ) {
-                    Text("CANCEL RESERVATION")
-                }
-            } else if (reservation.status == "CANCELLED") {
+            if (reservation.status == "CANCELLED") {
+
                 Text(
                     text = "CANCELLED",
                     color = MaterialTheme.colorScheme.error,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 16.dp)
                 )
+            } else if (reservation.status == "ACTIVE" && reservation.endDate != null && reservation.endDate >= Timestamp.now()) {
+                if (userRole == "Entrant") {
+                    Button(
+                        onClick = { showMessageDialog = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("MESSAGE OWNER")
+                    }
+                    if (messageSent) {
+                        Text("Message sent!", style = MaterialTheme.typography.bodyMedium)
+                    }
+
+                    Spacer(modifier = Modifier.weight(1f))
+                    Button(
+                        onClick = { showCancelDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.tertiary,
+                            contentColor = MaterialTheme.colorScheme.onTertiary
+                        )
+                    ) {
+                        Text("CANCEL RESERVATION")
+                    }
+                } else if (userRole.equals("Campsite Owner", ignoreCase = true)) {
+                    if (reservation.agreedToRules) {
+                        Text("RULES & POLICIES\n✅ Camper has accepted rules and policies of campsite")
+                    } else {
+                        Text(
+                            text = "RULES & POLICIES\n❌ Camper did not accept rules and policies of campsite",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = { showMessageDialog = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("MESSAGE")
+                        }
+
+                        Button(
+                            onClick = onRejectReservation,
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError
+                            )
+                        ) {
+                            Text("REJECT")
+                        }
+                    }
+                    if (messageSent) {
+                        Text("Message sent!", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
             } else {
-                // past reservation.
-                // only show the rating UI if the user is entrant
                 if (userRole == "Entrant") {
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
@@ -136,7 +184,9 @@ fun ReservationDetailsScreen(
                     var hasRated by remember { mutableStateOf(reservation.rating > 0) }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 16.dp),
                         horizontalArrangement = Arrangement.Center
                     ) {
                         for (i in 1..5) {
@@ -200,19 +250,6 @@ fun ReservationDetailsScreen(
                     ) {
                         Text(if (hasReviewed) "REVIEW POSTED!" else "POST REVIEW")
                     }
-                } else if (userRole.equals("Campsite Owner", ignoreCase = true)) {
-                    // placeholder for owner reservation info veiw (US 02.08.01, US 02.11.01)
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text("RULES & POLICIES\n✅ Camper has accepted rules and policies of campsite")
-                    Button(
-                        onClick = { /* reject */ },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiary,
-                            contentColor = MaterialTheme.colorScheme.onTertiary)
-                    ) {
-                        Text("REJECT")
-                    }
                 }
             }
         }
@@ -243,17 +280,18 @@ fun ReservationDetailsScreen(
                     onClick = { showCancelDialog = false },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
                 ) {
-                    Text("NO, KEEP IT")
+                    Text("KEEP IT")
                 }
             }
 
         )
     }
     // Popup to write a message to the campsite owner
+
     if (showMessageDialog) {
         AlertDialog(
             onDismissRequest = { showMessageDialog = false },
-            title = { Text("Message Owner") },
+            title = { Text(if (userRole.equals("Campsite Owner", ignoreCase = true)) "Message Entrant" else "Message Owner") },
             text = {
                 OutlinedTextField(
                     value = messageText,
@@ -265,7 +303,11 @@ fun ReservationDetailsScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        onMessageOwner(messageText)
+                        if (userRole.equals("Campsite Owner", ignoreCase = true)) {
+                            onMessageEntrant(messageText)
+                        } else {
+                            onMessageOwner(messageText)
+                        }
                         messageText = ""
                         showMessageDialog = false
                         messageSent = true

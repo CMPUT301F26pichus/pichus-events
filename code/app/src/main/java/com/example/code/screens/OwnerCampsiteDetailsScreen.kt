@@ -74,9 +74,6 @@ fun OwnerCampsiteDetailsScreen(
     onMessageEntrant: (Reservation, String) -> Unit = { _, _ -> },
     onRejectReservation: (Reservation) -> Unit = {}
 ) {
-    var selectedReservation by remember { mutableStateOf<Reservation?>(null) }
-    var messageText by remember { mutableStateOf("") }
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -397,127 +394,6 @@ fun OwnerCampsiteDetailsScreen(
                 }
             }
         }
-
-        Text(
-            text = "Booked dates:",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier
-                .align(Alignment.Start)
-                .padding(top = 8.dp, bottom = 4.dp)
-        )
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant
-            ),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (bookedReservations.isEmpty()) {
-                    Text(
-                        text = "No booked dates for this campsite.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                } else {
-                    bookedReservations.forEach { res ->
-                        val start = formatDate(res.startDate)
-                        val end = formatDate(res.endDate)
-                        val entrant = users.find { it.userID == res.customerID }
-                        val entrantName = entrant?.name?.ifBlank { null } ?: "Entrant #${res.customerID}"
-
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = entrantName,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(text = "$start to $end", style = MaterialTheme.typography.bodyLarge)
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    OutlinedButton(
-                                        onClick = { selectedReservation = res
-                                            messageText = ""
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text("MESSAGE")
-                                    }
-                                    Button(
-                                        onClick = { onRejectReservation(res) },
-                                        modifier = Modifier.weight(1f),
-                                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                                    ) {
-                                        Text("REJECT")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    selectedReservation?.let { reservation ->
-        val entrant = users.find { it.userID == reservation.customerID }
-        val entrantName = entrant?.name?.ifBlank { null } ?: "Entrant #${reservation.customerID}"
-
-        AlertDialog(
-            onDismissRequest = {
-                selectedReservation = null
-                messageText = ""
-            },
-            title = {
-                Text("Message $entrantName")
-            },
-            text = {
-                TextField(
-                    value = messageText,
-                    onValueChange = { messageText = it },
-                    label = { Text("Your message") },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val text = messageText.trim()
-                        if (text.isNotEmpty()) {
-                            onMessageEntrant(reservation, text)
-                            selectedReservation = null
-                            messageText = ""
-                        }
-                    },
-                    enabled = messageText.isNotBlank()
-                ) {
-                    Text("SEND")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        selectedReservation = null
-                        messageText = ""
-                    }
-                ) {
-                    Text("CANCEL")
-                }
-            }
-        )
     }
 }
 
