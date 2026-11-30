@@ -33,14 +33,16 @@ class UserDB {
      * @param email email of the user
      * @param phoneNum phone number of the user
      * @param role the role of the user (entrant, campsite owner, or admin)
-     * @return Unit
+     * @param deviceID this phone's Android ID, so the new user is linked right away
+     * @return the new user's ID, or null if something was invalid
      */
-    fun addUser(name: String, email: String, phoneNum: String, role: String) {
+    fun addUser(name: String, email: String, phoneNum: String, role: String, deviceID:String = ""): Int? {
         if (name.isEmpty() || email.isEmpty() || (role != "Campsite Owner" && role != "Entrant") || phoneNum.length != 10) {
-            return
+            return null
         }
-        val newUser = User(name, (0..1000000).random(), email, phoneNum.toLong(), role) // is there a better solution for generating user ids?
+        val newUser = User(name, (0..1000000).random(), email, phoneNum.toLong(), role, deviceID) // is there a better solution for generating user ids?
         usersRef.document(newUser.userID.toString()).set(newUser)
+        return newUser.userID
     }
 
     /**
