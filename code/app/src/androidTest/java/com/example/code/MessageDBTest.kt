@@ -1,6 +1,7 @@
 // Instrumented tests for MessageDB against Firestore. Run on the emulator.
 // Uses fake sender and receiver IDs. MessageDB has no delete, so cleanup
 // removes the test messages straight from Firestore.
+// Outstanding Issues: N/A
 package com.example.code
 
 import androidx.test.ext.junit.runners.AndroidJUnit4

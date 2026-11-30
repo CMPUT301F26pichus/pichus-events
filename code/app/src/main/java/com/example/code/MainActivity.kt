@@ -53,6 +53,7 @@ import java.util.Locale
 
 /**
  * App entry point. Wraps all content in the pichus theme.
+ * Outstanding Issues: N/A
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

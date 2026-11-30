@@ -7,12 +7,13 @@ import java.util.Locale
 
 /*
  * Helpers for working out which dates a lottery winner can book (US 01.04.01).
+ * Outstanding Issues: N/A
  */
 
 /**
  * Turns a date into a day string like 2026-12-07, so dates can be compared by day.
  */
-private fun dayKey(date: Date): String {
+fun dayKey(date: Date): String {
     return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(date)
 }
 
