@@ -51,6 +51,8 @@ import java.util.Date
  * list multiple campsites with other campsite owners (US 02.04.08),
  * set registration period (US 02.04.03), number of winners (US 02.04.05),
  * and optional capacity (US 02.04.07).
+ *
+ * Outstanding Issues: N/A
  */
 @Composable
 fun CreateLotteryScreen(
@@ -212,9 +214,18 @@ fun CreateLotteryScreen(
                     return@Button
                 }
 
+                val selectedCampsites = allCampsites.filter { it.id in selectedCampsiteIDs }
+                val campsiteBookingStarts = selectedCampsites.mapNotNull { it.bookingStart?.toDate()?.time }
+                val campsiteBookingEnds = selectedCampsites.mapNotNull { it.bookingEnd?.toDate()?.time }
+
                 val now = System.currentTimeMillis()
                 val regEndMillis = now + (regDays.toLong() * 24 * 60 * 60 * 1000)
-                val bookEndMillis = regEndMillis + (7L * 24 * 60 * 60 * 1000)
+
+                val minBookingStart = campsiteBookingStarts.minOrNull() ?: regEndMillis
+                val maxBookingEnd = campsiteBookingEnds.maxOrNull() ?: (regEndMillis + 30L * 24 * 60 * 60 * 1000)
+
+                val lotteryBookingStart = if (minBookingStart > regEndMillis) minBookingStart else regEndMillis
+                val lotteryBookingEnd = if (maxBookingEnd > lotteryBookingStart) maxBookingEnd else (lotteryBookingStart + 30L * 24 * 60 * 60 * 1000)
 
                 val lotteryID = existingLottery?.lotteryID ?: "lottery_${ownerID}_$now"
                 val capacity = capacityText.toIntOrNull()
@@ -225,8 +236,8 @@ fun CreateLotteryScreen(
                     campsiteIDs = selectedCampsiteIDs.toList(),
                     registrationStart = Timestamp(Date(now)),
                     registrationEnd = Timestamp(Date(regEndMillis)),
-                    bookingStart = Timestamp(Date(regEndMillis)),
-                    bookingEnd = Timestamp(Date(bookEndMillis)),
+                    bookingStart = Timestamp(Date(lotteryBookingStart)),
+                    bookingEnd = Timestamp(Date(lotteryBookingEnd)),
                     numWinners = numWinners,
                     waitingList = WaitingList(
                         campsiteID = selectedCampsiteIDs.first(),

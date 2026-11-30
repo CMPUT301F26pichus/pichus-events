@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 
 /**
  * UI tests for the notifications screen (US 01.03.01, US 01.03.02).
+ * Outstanding Issues: N/A
  */
 @RunWith(AndroidJUnit4::class)
 class NotificationsScreenTest {

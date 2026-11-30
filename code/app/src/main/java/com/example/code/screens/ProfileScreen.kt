@@ -18,6 +18,7 @@ import androidx.compose.material3.ButtonDefaults
 
 /**
  * Profile screen. Displays the current user's profile information.
+ * Outstanding Issues: N/A
  */
 @Composable
 fun ProfileScreen(

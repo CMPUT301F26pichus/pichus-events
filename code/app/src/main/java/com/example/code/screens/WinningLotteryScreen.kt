@@ -40,11 +40,28 @@ import com.example.code.isRangeAvailable
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import com.example.code.isDayBetween
+import java.util.Calendar
 
 /**
  * Winning lottery screen. A winner chooses a campsite if the lottery had more than one (US 01.04.02),
  * sees the available dates (US 01.04.01), and picks a start date, end date and number of guests.
  * They can also decline the win (US 01.04.03).
+ * Outstanding Issues: N/A
  */
 @Composable
 fun WinningLotteryScreen(
@@ -71,7 +88,7 @@ fun WinningLotteryScreen(
     var rulesConfirmed by remember { mutableStateOf(false) }
 
     val availableDays = selectedCampsite?.let {
-        availableBookingDays(it.id, lottery, availabilities, reservations)
+        availableBookingDays(it.id, availabilities)
     } ?: emptyList()
     val guests = guestsText.toIntOrNull()
     val guestsValid = guests != null && guests in 1..(selectedCampsite?.occupancy ?: 0)
@@ -88,6 +105,14 @@ fun WinningLotteryScreen(
         BackButton(onBack = onBack)
 
         Text(text = "YOU WON THE LOTTERY!", style = MaterialTheme.typography.titleLarge)
+
+        // The lottery's campsites couldn't be found (for example, a campsite was deleted)
+        if (campsites.isEmpty()) {
+            Text(
+                text = "The campsites in this lottery could not be found. They may have been removed.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
 
         // Step 1: choose a campsite, only for multiple campsite lotteries (US 01.04.02)
         if (campsites.size > 1) {
@@ -111,21 +136,19 @@ fun WinningLotteryScreen(
             Text(text = campsite.locationName, style = MaterialTheme.typography.bodyMedium)
             Text(text = "Max Occupancy: ${campsite.occupancy}", style = MaterialTheme.typography.bodyMedium)
 
-            // Step 2: pick a start and end date from the available days (US 01.04.01)
+            // Step 2: pick a start and end date on the calendar (US 01.04.01)
             Text(text = "Available dates", style = MaterialTheme.typography.titleMedium)
             if (availableDays.isEmpty()) {
                 Text(text = "No dates are available for this campsite.", style = MaterialTheme.typography.bodyMedium)
             } else {
                 Text(text = "Tap your start date, then your end date.", style = MaterialTheme.typography.bodySmall)
-                availableDays.forEach { day ->
-                    // A day is highlighted if it is the start date or inside the picked range
-                    val start = startDate
-                    val end = endDate
-                    val isSelected = start != null &&
-                            (day == start || (end != null && !day.before(start) && !day.after(end)))
-
-                    val onDayClick: () -> Unit = {
-                        if (start == null || end != null || day.before(start)) {
+                BookingCalendar(
+                    availableDays = availableDays,
+                    startDate = startDate,
+                    endDate = endDate,
+                    onDayClick = { day ->
+                        val start = startDate
+                        if (start == null || endDate != null || day.before(start)) {
                             // Start a new selection
                             startDate = day
                             endDate = null
@@ -133,16 +156,13 @@ fun WinningLotteryScreen(
                             endDate = day
                         }
                     }
-
-                    if (isSelected) {
-                        Button(onClick = onDayClick, modifier = Modifier.fillMaxWidth()) {
-                            Text(dateFormat.format(day))
-                        }
-                    } else {
-                        OutlinedButton(onClick = onDayClick, modifier = Modifier.fillMaxWidth()) {
-                            Text(dateFormat.format(day))
-                        }
-                    }
+                )
+                // Show the picked dates in words under the calendar
+                if (startDate != null) {
+                    Text(
+                        text = "Start: ${dateFormat.format(startDate!!)}    End: ${endDate?.let { dateFormat.format(it) } ?: "-"}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
 
@@ -263,5 +283,135 @@ fun WinningLotteryScreen(
                 }
             }
         )
+    }
+}
+/**
+ * Month calendar for picking booking dates (US 01.04.01).
+ * Available days can be tapped, other days are greyed out,
+ * and days from the start date to the end date are highlighted.
+ *
+ * @param availableDays days that can be booked
+ * @param startDate picked start date, null if none yet
+ * @param endDate picked end date, null if none yet
+ * @param onDayClick called when an available day is tapped
+ */
+@Composable
+private fun BookingCalendar(
+    availableDays: List<Date>,
+    startDate: Date?,
+    endDate: Date?,
+    onDayClick: (Date) -> Unit
+) {
+    val dayKeyFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    val availableKeys = availableDays.map { dayKeyFormat.format(it) }.toSet()
+
+    // Month being shown. Starts on the month of the first available day.
+    val firstDay = Calendar.getInstance()
+    firstDay.time = availableDays.firstOrNull() ?: Date()
+    var shownYear by remember(availableDays.firstOrNull()) { mutableIntStateOf(firstDay.get(Calendar.YEAR)) }
+    var shownMonth by remember(availableDays.firstOrNull()) { mutableIntStateOf(firstDay.get(Calendar.MONTH)) } // 0 = January
+
+    // Works out how the shown month lines up with the days of the week
+    val monthStart = Calendar.getInstance()
+    monthStart.clear()
+    monthStart.set(shownYear, shownMonth, 1)
+    val blanksBefore = monthStart.get(Calendar.DAY_OF_WEEK) - 1 // Sunday = no blanks
+    val daysInMonth = monthStart.getActualMaximum(Calendar.DAY_OF_MONTH)
+
+    // Each cell is a day number, or null for an empty spot before the 1st
+    val cells: List<Int?> = List(blanksBefore) { null } + (1..daysInMonth).toList()
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // Month name with arrows to change month
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            IconButton(onClick = {
+                if (shownMonth == 0) {
+                    shownMonth = 11
+                    shownYear -= 1
+                } else {
+                    shownMonth -= 1
+                }
+            }) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous month")
+            }
+            Text(
+                text = SimpleDateFormat("MMMM yyyy", Locale.getDefault()).format(monthStart.time),
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = {
+                if (shownMonth == 11) {
+                    shownMonth = 0
+                    shownYear += 1
+                } else {
+                    shownMonth += 1
+                }
+            }) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next month")
+            }
+        }
+
+        // Days of the week
+        Row(modifier = Modifier.fillMaxWidth()) {
+            listOf("S", "M", "T", "W", "T", "F", "S").forEach { label ->
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // One row per week
+        cells.chunked(7).forEach { week ->
+            Row(modifier = Modifier.fillMaxWidth()) {
+                week.forEach { dayNumber ->
+                    if (dayNumber == null) {
+                        Spacer(Modifier.weight(1f))
+                    } else {
+                        val dayCal = Calendar.getInstance()
+                        dayCal.clear()
+                        dayCal.set(shownYear, shownMonth, dayNumber)
+                        val day = dayCal.time
+
+                        val isAvailable = dayKeyFormat.format(day) in availableKeys
+                        val isSelected = startDate != null && isDayBetween(day, startDate, endDate ?: startDate)
+
+                        val background = when {
+                            isSelected -> MaterialTheme.colorScheme.tertiary
+                            isAvailable -> MaterialTheme.colorScheme.surfaceVariant
+                            else -> Color.Transparent
+                        }
+                        val textColor = when {
+                            isSelected -> MaterialTheme.colorScheme.onTertiary
+                            isAvailable -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> MaterialTheme.colorScheme.outline // greyed out
+                        }
+
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                                .padding(2.dp)
+                                .clip(CircleShape)
+                                .background(background)
+                                .clickable(enabled = isAvailable) { onDayClick(day) }
+                        ) {
+                            Text(text = dayNumber.toString(), color = textColor)
+                        }
+                    }
+                }
+                // Fill out the last week so the days keep the same width
+                repeat(7 - week.size) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+        }
     }
 }

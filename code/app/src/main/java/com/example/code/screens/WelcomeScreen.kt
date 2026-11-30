@@ -55,6 +55,7 @@ import com.example.code.ui.theme.TitleBrown
 /**
  * Welcome screen. This is the screen users see when they first start up/launch the app. Shown when the phone isn't linked to a user yet.
  * The user enters their ID once, then the app remembers their device (US 01.09.01)
+ * Outstanding Issues: N/A
  */
 
 @Composable

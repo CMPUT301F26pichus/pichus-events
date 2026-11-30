@@ -36,6 +36,8 @@ import java.util.Locale
 /**
  * Notifications screen. Shows the current user's notifications, newest first,
  * including lottery win (US 01.03.01) and lose (US 01.03.02) results.
+ *
+ * Outstanding Issues: N/A
  */
 @Composable
 fun NotificationsScreen(

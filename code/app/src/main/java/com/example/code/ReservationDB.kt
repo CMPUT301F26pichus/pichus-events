@@ -93,7 +93,7 @@ class ReservationDB {
      * @return the list of active reservations (current + upcoming)
      */
     fun viewActiveReservations(user: User): List<Reservation> {
-        return if (user.role == "Entrant") {
+        return if (user.role == "Entrant" || user.role.equals("Admin", ignoreCase = true)) {
             // Check that the end date is in the future (has not ended yet)
             _reservations.filter { it.customerID == user.userID && it.status == "ACTIVE" && it.endDate!! >= Timestamp.now() }
         } else {
@@ -108,7 +108,7 @@ class ReservationDB {
      * @return the list of past reservations (that were not cancelled)
      */
     fun viewPastReservations(user: User): List<Reservation> {
-        return if (user.role == "Entrant") {
+        return if (user.role == "Entrant" || user.role.equals("Admin", ignoreCase = true)) {
             _reservations.filter { it.customerID == user.userID && it.status == "ACTIVE" && it.endDate!! < Timestamp.now() }
         } else {
             _reservations.filter { it.ownerID == user.userID && it.status == "ACTIVE" && it.endDate!! < Timestamp.now() }
@@ -122,7 +122,7 @@ class ReservationDB {
      * @return the list of cancelled reservations
      */
     fun viewCancelledReservations(user: User): List<Reservation> {
-        return if (user.role == "Entrant") {
+        return if (user.role == "Entrant" || user.role.equals("Admin", ignoreCase = true)) {
             _reservations.filter { it.customerID == user.userID && it.status == "CANCELLED" }
         } else {
             _reservations.filter { it.ownerID == user.userID && it.status == "CANCELLED" }

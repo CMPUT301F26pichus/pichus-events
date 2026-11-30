@@ -28,8 +28,9 @@ import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-/* Responsible for displaying a selected reservation's details and allows
-for cancellations.
+/** Responsible for displaying a selected reservation's details and allows
+ *  for cancellations.
+ * Outstanding Issues: N/A
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

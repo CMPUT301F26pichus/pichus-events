@@ -15,6 +15,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import com.example.code.ImageDB
 
+/**
+ * Displays all images associated to a campsite.
+ * Outstanding Issues: N/A
+ */
 @Composable
 fun CampsiteImageCarousel(
     campsiteId: String,

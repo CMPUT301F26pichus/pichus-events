@@ -32,6 +32,7 @@ import com.example.code.components.ImageUtils
 /**
  * Allows a user to upload, display, update and remove
  * their profile picture.
+ * Outstanding Issues: N/A
  */
 @Composable
 fun ProfilePicture(

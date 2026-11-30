@@ -32,6 +32,7 @@ import com.example.code.UserDB
 
 /**
  * Edit profile screen. Entrants can update their name, email, and phone number (US 01.07.03) or delete their profile (US 01.08.01)
+ * Outstanding Issues: N/A
  */
 
 @Composable

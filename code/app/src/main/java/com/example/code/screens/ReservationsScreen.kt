@@ -24,8 +24,10 @@ import com.example.code.components.CampsiteCard
 import com.example.code.data.UserSession
 
 
- //Entrant Reservations Screen US 01.06.01, US 01.06.02
- //displays list of active and past reservations using toggle at the top
+/** Entrant Reservations Screen (US 01.06.01, US 01.06.02);
+ * displays list of active and past reservations using toggle at the top
+ * Outstanding Issues: N/A
+ */
 
 @Composable
 fun ReservationsScreen(

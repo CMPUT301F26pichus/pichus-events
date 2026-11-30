@@ -1,5 +1,6 @@
 // Instrumented tests for ImageDB against Firestore. Run on the emulator.
-// Uses a fake image ID and deletes every image it adds.
+// Uses a fake image ID and deletes the image it adds.
+// Outstanding Issues: N/A
 
 package com.example.code
 

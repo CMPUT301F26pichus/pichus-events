@@ -15,7 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 
-// Represents the available navigation tabs
+/** Represents the available navigation tabs
+ * Outstanding Issues: N/A
+ */
 enum class AppTab(
     val title: String,
     val icon: ImageVector

@@ -1,5 +1,6 @@
 // Instrumented tests for NotificationDB and NotificationService against Firestore. Run on the emulator.
 // Each test uses fake receiver IDs and deletes what it sent.
+// Outstanding Issues: N/A
 package com.example.code
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -57,6 +58,13 @@ class NotificationServiceTest {
             assertEquals(NotificationService.SYSTEM_ID, saved.message.senderID)
             assertEquals(NotificationType.LOTTERY_WON, saved.type)
         }
+    }
+
+    @Test
+    fun sendToAllSavesLotteryID() {
+        service.sendToAll(listOf(first), NotificationType.LOTTERY_WON, "You won", lotteryID = "lottery123")
+        waitUntil { notificationsFor(first).isNotEmpty() }
+        assertEquals("lottery123", notificationsFor(first).single().lotteryID)
     }
 
     @Test

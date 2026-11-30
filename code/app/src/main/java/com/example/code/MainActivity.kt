@@ -60,6 +60,7 @@ import java.util.Locale
 
 /**
  * App entry point. Wraps all content in the pichus theme.
+ * Outstanding Issues: N/A
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -307,7 +308,10 @@ class MainActivity : ComponentActivity() {
                                         onCampsiteRegistered = { newCampsite ->
                                             campsiteDB.addCampsite(
                                                 campsite = newCampsite,
-                                                onSuccess = { isRegisteringCampsite = false },
+                                                onSuccess = {
+                                                    availabilityDB.saveCampsiteAvailability(newCampsite)
+                                                    isRegisteringCampsite = false
+                                                },
                                                 onFailure = { exception ->
                                                     Toast.makeText(
                                                         this@MainActivity,
@@ -326,6 +330,7 @@ class MainActivity : ComponentActivity() {
                                         imageDB = imageDB,
                                         onCampsiteUpdated = { updatedCampsite ->
                                             campsiteDB.addCampsite(updatedCampsite)
+                                            availabilityDB.saveCampsiteAvailability(updatedCampsite)
                                             isUpdatingCampsite = false
                                             selectedCampsite = null
                                         },
@@ -698,7 +703,7 @@ class MainActivity : ComponentActivity() {
 
                             AppTab.NOTIFICATIONS -> {
                                 // US 01.04.01, US 01.04.02: wins the entrant still needs to reserve or decline
-                                val unclaimedWins = lotteryDB.viewUnclaimedWins(currentUser.userID, reservationDB.reservations)
+                                val unclaimedWins = lotteryDB.viewUnclaimedWins(currentUser.userID)
                                 val wonLottery = unclaimedWins.find { it.lotteryID == selectedWonLotteryID }
 
                                 if (wonLottery != null) {
@@ -720,6 +725,7 @@ class MainActivity : ComponentActivity() {
                                                     agreedToRules = true
                                                 )
                                             )
+                                            lotteryDB.claimWin(wonLottery, currentUser.userID) // So this win can't be used to reserve again
 
                                             // Send reservation details and confirmation to entrant
                                             // campsiteID is saved so tapping notification can open this reservation for details
@@ -764,7 +770,13 @@ class MainActivity : ComponentActivity() {
                                         isAdmin = isAdmin,
                                         onNotificationClick = { notification ->
                                             if (notification.type == NotificationType.LOTTERY_WON) {
-                                                val win = unclaimedWins.firstOrNull()
+                                                // Open the lottery this notification is about. Older notifications
+                                                // have no lotteryID, so fall back to the first unclaimed win.
+                                                val win = if (notification.lotteryID.isNotBlank()) {
+                                                    unclaimedWins.find { it.lotteryID == notification.lotteryID }
+                                                } else {
+                                                    unclaimedWins.firstOrNull()
+                                                }
                                                 if (win != null) {
                                                     selectedWonLotteryID = win.lotteryID
                                                 } else {

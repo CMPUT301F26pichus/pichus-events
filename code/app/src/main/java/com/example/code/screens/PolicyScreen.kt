@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 /**
  * Policy and guidelines screen (US 01.11.01). Shows the app's rules for lottery, reservations,
  * cancellations, community and data
+ * Outstanding Issues: N/A
  */
 
 @Composable

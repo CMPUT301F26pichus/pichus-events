@@ -1,5 +1,6 @@
 // Instrumented tests for LotteryService against Firestore. Run on the emulator.
 // Each test uses fake entrant IDs and deletes the lottery and notifications it made.
+// Outstanding Issues: N/A
 package com.example.code
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -85,8 +86,9 @@ class LotteryServiceTest {
         waitUntil(10_000) { entrants.all { notificationsFor(it).isNotEmpty() } }
         val winner = saved()!!.winnerIDs.single()
         entrants.forEach { id ->
-            val type = notificationsFor(id).single().type
-            assertEquals(if (id == winner) NotificationType.LOTTERY_WON else NotificationType.LOTTERY_LOST, type)
+            val notification = notificationsFor(id).single()
+            assertEquals(if (id == winner) NotificationType.LOTTERY_WON else NotificationType.LOTTERY_LOST, notification.type)
+            assertEquals(lotteryID, notification.lotteryID)
         }
     }
 }

@@ -37,11 +37,12 @@ class NotificationService(
      * @param receiverIDs users to notify
      * @param type what the notification is about
      * @param text what the notification says
+     * @param lotteryID lottery the notification is about, empty if none (US 01.04.01)
      */
-    fun sendToAll(receiverIDs: List<Int>, type: NotificationType, text: String) {
+    fun sendToAll(receiverIDs: List<Int>, type: NotificationType, text: String, lotteryID: String = "") {
         val now = Timestamp.now()
         receiverIDs.forEach { id ->
-            send(Notification(Message(SYSTEM_ID, id, text, now), type))
+            send(Notification(Message(SYSTEM_ID, id, text, now), type, lotteryID))
         }
     }
 
