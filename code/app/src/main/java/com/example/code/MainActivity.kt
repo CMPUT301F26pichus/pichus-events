@@ -436,7 +436,7 @@ class MainActivity : ComponentActivity() {
                                         OwnerCampsiteDetailsScreen(
                                             campsite = campsite,
                                             imageDB = imageDB,
-                                            lottery = lotteryDB.viewOwnLotteries(currentUser).find { campsite.id in it.campsiteIDs },
+                                            lottery = lotteryDB.getLotteryForCampsite(campsite.id) ?: lotteryDB.viewOwnLotteries(currentUser).find { campsite.id in it.campsiteIDs },
                                             bookedReservations = reservationDB.reservations.filter { it.campsiteID == campsite.id && it.status == "ACTIVE" },
                                             waitingList = waitingListDB.getWaitingList(campsite.id),
                                             users = userDB.users,
@@ -444,7 +444,7 @@ class MainActivity : ComponentActivity() {
                                             onUpdateClick = { isUpdatingCampsite = true },
                                             onCreateWaitlistClick = { isCreatingWaitlist = true },
                                             onDrawLotteryClick = {
-                                                val lottery = lotteryDB.viewOwnLotteries(currentUser).find { campsite.id in it.campsiteIDs }
+                                                val lottery = lotteryDB.getLotteryForCampsite(campsite.id) ?: lotteryDB.viewOwnLotteries(currentUser).find { campsite.id in it.campsiteIDs }
                                                 if (lottery != null) {
                                                     lottery.waitingList = WaitingList(
                                                         lottery.lotteryID,
@@ -483,6 +483,7 @@ class MainActivity : ComponentActivity() {
                                         )
                                     } else {
                                         val waitlist = waitingListDB.getWaitingList(campsite.id)
+                                        val lottery = lotteryDB.getLotteryForCampsite(campsite.id)
                                         val isWaitlistOpen = waitlist != null
                                         val isOnWaitingList = waitlist?.contains(UserSession.currentUserId) == true
                                         CampsiteDetailsScreen(
@@ -491,6 +492,8 @@ class MainActivity : ComponentActivity() {
                                             isOnWaitingList = isOnWaitingList,
                                             imageDB = imageDB,
                                             isWaitlistOpen = isWaitlistOpen,
+                                            lottery = lottery,
+                                            waitingList = waitlist,
                                             onJoinLottery = {
                                                 val success = waitingListDB.joinWaitingList(
                                                     campsite.id,

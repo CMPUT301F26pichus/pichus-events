@@ -81,6 +81,16 @@ class LotteryDB {
     }
 
     /**
+     * Finds a lottery containing a given campsite ID, from the local copy.
+     *
+     * @param campsiteID campsite to look up
+     * @return the lottery containing the campsite, or null if none
+     */
+    fun getLotteryForCampsite(campsiteID: String): Lottery? {
+        return _lotteries.toList().find { campsiteID in it.campsiteIDs }
+    }
+
+    /**
      * Finds lotteries an entrant won but has not reserved or declined yet (US 01.04.01, US 01.04.02).
      *
      * @param entrantID entrant to look up
