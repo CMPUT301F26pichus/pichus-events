@@ -702,7 +702,13 @@ class MainActivity : ComponentActivity() {
                                         isAdmin = isAdmin,
                                         onNotificationClick = { notification ->
                                             if (notification.type == NotificationType.LOTTERY_WON) {
-                                                val win = unclaimedWins.firstOrNull()
+                                                // Open the lottery this notification is about. Older notifications
+                                                // have no lotteryID, so fall back to the first unclaimed win.
+                                                val win = if (notification.lotteryID.isNotBlank()) {
+                                                    unclaimedWins.find { it.lotteryID == notification.lotteryID }
+                                                } else {
+                                                    unclaimedWins.firstOrNull()
+                                                }
                                                 if (win != null) {
                                                     selectedWonLotteryID = win.lotteryID
                                                 } else {
