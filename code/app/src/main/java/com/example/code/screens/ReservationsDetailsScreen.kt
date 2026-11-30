@@ -1,5 +1,8 @@
 package com.example.code.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,10 +18,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.code.Campsite
 import com.example.code.Reservation
+import com.example.code.reservationToCsv
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -45,6 +50,18 @@ fun ReservationDetailsScreen(
     var showMessageDialog by remember { mutableStateOf(false) }
     var messageText by remember { mutableStateOf("") }
     var messageSent by remember { mutableStateOf(false) }
+    var showCancelDialog by remember { mutableStateOf(false) } // "are you sure" before cancellation
+    val context = LocalContext.current
+    val csvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) { //null if user backs out
+            context.contentResolver.openOutputStream(uri)?.use { stream ->
+                stream.write(reservationToCsv(reservation, campsite).toByteArray())
+            }
+            Toast.makeText(context, "CSV Saved!", Toast.LENGTH_SHORT).show()
+        }
+    }
 
 
     Scaffold(
@@ -82,12 +99,19 @@ fun ReservationDetailsScreen(
                 if (messageSent) {
                     Text("Message sent!", style = MaterialTheme.typography.bodyMedium)
                 }
+                // Download a copy of this reservation or cancellation
+                Button(
+                    onClick = { csvLauncher.launch("${campsite.name}_${reservation.status.lowercase()}.csv") },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("DOWNLOAD CSV")
+                }
             }
 
             if (reservation.status == "ACTIVE" && reservation.endDate != null && reservation.endDate >= com.google.firebase.Timestamp.now()) {
                 Spacer(modifier = Modifier.weight(1f))
                 Button(
-                    onClick = onCancelReservation,
+                    onClick = { showCancelDialog = true },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.tertiary,
@@ -192,6 +216,38 @@ fun ReservationDetailsScreen(
                 }
             }
         }
+    }
+
+    // Popup to ask before cancelling reservation since it can't be undone
+    if (showCancelDialog) {
+        AlertDialog(
+            onDismissRequest = { showCancelDialog = false },
+            title = { Text("Cancel Reservation?") },
+            text = { Text("Are you sure you want to cancel your reservation at ${campsite.name}?")},
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showCancelDialog = false
+                        onCancelReservation()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiary,
+                        contentColor = MaterialTheme.colorScheme.onTertiary
+                    )
+                ) {
+                    Text("YES, CANCEL")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showCancelDialog = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+                ) {
+                    Text("NO, KEEP IT")
+                }
+            }
+
+        )
     }
     // Popup to write a message to the campsite owner
     if (showMessageDialog) {

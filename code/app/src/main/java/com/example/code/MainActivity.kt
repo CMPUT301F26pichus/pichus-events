@@ -47,6 +47,8 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import com.example.code.screens.WinningLotteryScreen
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 
 /**
@@ -517,10 +519,17 @@ class MainActivity : ComponentActivity() {
                                                 reservationDB.cancelReservation(reservation)
 
                                                 // Notify entrant of cancellation
-                                                notificationService.sendToAll(
-                                                    listOf(reservation.customerID),
-                                                    NotificationType.RESERVATION_CANCELLED,
-                                                    "Your reservation at ${campsite.name} has been cancelled."
+                                                notificationService.send(
+                                                    Notification(
+                                                        message = Message(
+                                                            senderID = NotificationService.SYSTEM_ID,
+                                                            receiverID = reservation.customerID,
+                                                            content = "Your reservation at ${campsite.name} has been cancelled.",
+                                                            timestamp = Timestamp.now(),
+                                                            campsiteID = campsite.id
+                                                        ),
+                                                        type = NotificationType.RESERVATION_CANCELLED
+                                                    )
                                                 )
 
                                                 // Give the canceled days back to the campsite's availability
@@ -575,7 +584,10 @@ class MainActivity : ComponentActivity() {
                                         )
                                     } else {
                                         // Fallback if data is missing
-                                        selectedReservationId = null
+                                        LaunchedEffect(Unit) {
+                                            delay(1000)
+                                            selectedReservationId = null
+                                        }
                                     }
                                 } else {
                                     ReservationsScreen(
@@ -614,11 +626,22 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             )
 
-                                            // Confirm the reservation to the entrant
-                                            notificationService.sendToAll(
-                                                listOf(currentUser.userID),
-                                                NotificationType.RESERVATION_CONFIRMED,
-                                                "Your reservation at ${campsite.name} is confirmed!"
+                                            // Send reservation details and confirmation to entrant
+                                            // campsiteID is saved so tapping notification can open this reservation for details
+                                            val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
+                                            notificationService.send(
+                                                Notification(
+                                                    message = Message(
+                                                        senderID = NotificationService.SYSTEM_ID,
+                                                        receiverID = currentUser.userID,
+                                                        content = "Your reservation at ${campsite.name} is confirmed for " +
+                                                                "${dateFormat.format(start)} - ${dateFormat.format(end)}" +
+                                                                "($guests ${if (guests == 1) "guest" else "guests"}). Tap to view details.",
+                                                        timestamp = Timestamp.now(),
+                                                        campsiteID = campsite.id
+                                                    ),
+                                                    type = NotificationType.RESERVATION_CONFIRMED
+                                                )
                                             )
 
                                             availabilityDB.viewCampsiteAvailability(campsite)
@@ -626,6 +649,7 @@ class MainActivity : ComponentActivity() {
                                                 .filter { isDayBetween(it.toDate(), start, end) }
                                                 .forEach { availabilityDB.removeDate(campsite, it) }
                                             selectedWonLotteryID = null
+                                            selectedReservationId = campsite.id // Bookmark new reservation and open details after confirming so they can download csv right away
                                             selectedTab = AppTab.RESERVATIONS // Show the new reservation
                                         },
                                         onDecline = {
@@ -651,6 +675,12 @@ class MainActivity : ComponentActivity() {
                                                 } else {
                                                     Toast.makeText(this@MainActivity, "You have already reserved or declined this win", Toast.LENGTH_SHORT).show()
                                                 }
+                                            }
+                                            // Tapping a reservation notification opens that reservation
+                                            if ((notification.type == NotificationType.RESERVATION_CONFIRMED || notification.type == NotificationType.RESERVATION_CANCELLED) && notification.message.campsiteID.isNotBlank()
+                                                ) {
+                                                selectedReservationId = notification.message.campsiteID
+                                                selectedTab = AppTab.RESERVATIONS
                                             }
                                         },
                                         modifier = Modifier.padding(innerPadding)
