@@ -87,6 +87,7 @@ fun RegisterCampsiteScreen(
     var location by rememberSaveable { mutableStateOf("") }
     var description by rememberSaveable { mutableStateOf("") }
     var occupancyText by rememberSaveable { mutableStateOf("") }
+    var priceText by rememberSaveable { mutableStateOf("") }
     var tags by rememberSaveable { mutableStateOf("") }
     var latText by rememberSaveable { mutableStateOf("") }
     var lonText by rememberSaveable { mutableStateOf("") }
@@ -151,6 +152,13 @@ fun RegisterCampsiteScreen(
             onValueChange = { occupancyText = it.filter { char -> char.isDigit() } },
             placeholderText = "Max Occupancy: #",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        )
+
+        CampsitePillTextField(
+            value = priceText,
+            onValueChange = { priceText = it },
+            placeholderText = "Price per night ($)",
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
         )
 
         CampsitePillTextField(
@@ -332,6 +340,12 @@ fun RegisterCampsiteScreen(
                     return@Button
                 }
 
+                val price = priceText.toDoubleOrNull()
+                if (price == null || price < 0.0) {
+                    errorMessage = "Please enter a valid price."
+                    return@Button
+                }
+
                 if (bookingEndMillis <= bookingStartMillis) {
                     errorMessage = "Booking end time must be after booking start time."
                     return@Button
@@ -346,7 +360,7 @@ fun RegisterCampsiteScreen(
                     locationName = location.trim(),
                     description = description.trim(),
                     occupancy = occupancy,
-                    price = 0.0,
+                    price = price,
                     rating = 0.0,
                     policy = "",
                     ownerID = currentUserId,

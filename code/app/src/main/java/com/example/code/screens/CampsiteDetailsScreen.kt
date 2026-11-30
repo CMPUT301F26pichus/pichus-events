@@ -115,7 +115,14 @@ fun CampsiteDetailsScreen(
             style = MaterialTheme.typography.bodyLarge
         )
         Text(text = "Max Occupancy: ${campsite.occupancy}", style = MaterialTheme.typography.bodyLarge)
-        Text(text = "Price: $${"%.2f".format(campsite.price)} / night", style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = if (campsite.price >= 0.0) {
+                "Price: $${"%.2f".format(campsite.price)} / night"
+            } else {
+                "Price: Not specified"
+            },
+            style = MaterialTheme.typography.bodyLarge
+        )
 
         if (campsite.description.isNotBlank()) {
             Text(text = "Description: ${campsite.description}", style = MaterialTheme.typography.bodyLarge)

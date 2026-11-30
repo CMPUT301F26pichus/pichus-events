@@ -134,9 +134,14 @@ fun OwnerCampsiteDetailsScreen(
                     label = "Max Occupancy",
                     value = if (campsite.occupancy > 0) campsite.occupancy.toString() else "Not specified"
                 )
-                if (campsite.price > 0) {
-                    DetailRow(label = "Price", value = "$${"%.2f".format(campsite.price)} / night")
-                }
+                DetailRow(
+                    label = "Price",
+                    value = if (campsite.price >= 0.0) {
+                        "$${"%.2f".format(campsite.price)} / night"
+                    } else {
+                        "Not specified"
+                    }
+                )
                 DetailRow(
                     label = "Rating",
                     value = if (campsite.rating <= 0.0) {
