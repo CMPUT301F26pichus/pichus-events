@@ -90,6 +90,14 @@ fun WinningLotteryScreen(
 
         Text(text = "YOU WON THE LOTTERY!", style = MaterialTheme.typography.titleLarge)
 
+        // The lottery's campsites couldn't be found (for example, a campsite was deleted)
+        if (campsites.isEmpty()) {
+            Text(
+                text = "The campsites in this lottery could not be found. They may have been removed.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
         // Step 1: choose a campsite, only for multiple campsite lotteries (US 01.04.02)
         if (campsites.size > 1) {
             Text(text = "Choose a campsite", style = MaterialTheme.typography.titleMedium)
